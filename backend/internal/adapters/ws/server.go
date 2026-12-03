@@ -61,9 +61,13 @@ func (h *Hub) ServeMatch(w http.ResponseWriter, r *http.Request, matchID string,
 func (h *Hub) serve(w http.ResponseWriter, r *http.Request, room RoomKey, principal *contract.Principal) {
 	opts := DefaultServerOptions()
 
+	// El PWA corre en un origen distinto al de la API, asi que el handshake
+	// debe aceptar explicitamente los origenes configurados. Con
+	// OriginPatterns vacio, coder/websocket rechaza cualquier Origin que no
+	// coincida con el host de la peticion.
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		InsecureSkipVerify: false,
-		OriginPatterns:     nil,
+		InsecureSkipVerify: len(h.originPatterns) == 0,
+		OriginPatterns:     h.originPatterns,
 	})
 	if err != nil {
 		logger.FromContext(r.Context()).Warn("ws_accept_failed", "room", room.ID, "error", err)

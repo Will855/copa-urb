@@ -75,11 +75,31 @@ func (c *Client) Closed() bool {
 type Hub struct {
 	mu    sync.RWMutex
 	rooms map[RoomKey]map[string]*Client
+
+	// originPatterns son los origenes permitidos en el handshake.
+	//
+	// Vacio significa "aceptar cualquier Origin", que es correcto en
+	// desarrollo pero NO en produccion: alli se debe construir el hub con
+	// los origenes del PWA via NewHubWithOrigins.
+	originPatterns []string
 }
 
-// NewHub crea un hub vacio.
+// NewHub crea un hub vacio que acepta cualquier Origin.
+//
+// Usar solo en desarrollo y tests.
 func NewHub() *Hub {
-	return &Hub{rooms: map[RoomKey]map[string]*Client{}}
+	return NewHubWithOrigins(nil)
+}
+
+// NewHubWithOrigins crea un hub que solo acepta los origenes dados.
+//
+// El PWA corre en un origen distinto al de la API, asi que el handshake
+// necesita esta lista explicita.
+func NewHubWithOrigins(originPatterns []string) *Hub {
+	return &Hub{
+		rooms:          map[RoomKey]map[string]*Client{},
+		originPatterns: originPatterns,
+	}
 }
 
 // Join agrega un cliente a una sala.
