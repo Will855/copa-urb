@@ -91,8 +91,8 @@ type OverrideCommand struct {
 
 // RoundRobinResult informa de lo generado por una invocacion de round-robin.
 type RoundRobinResult struct {
-	Phase   string
-	Created int
+	Phase    string
+	Created  int
 	MatchIDs []string
 }
 
@@ -102,4 +102,5 @@ type RoundRobinResult struct {
 // su propia interfaz (patron "consumer owns the interface").
 type DetailProvider interface {
 	GetMatchDetail(ctx context.Context, matchID string) (domain.MatchDetail, error)
+	GetMatchDetailForTournament(ctx context.Context, tournamentID, matchID string) (domain.MatchDetail, error)
 }

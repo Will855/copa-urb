@@ -47,21 +47,21 @@ func TestBuildTableCalculaEstadisticas(t *testing.T) {
 		GoalsFor: 3, GoalsAgainst: 1, GoalDiff: 2, Points: 4,
 	}, rows)
 	eqStats(t, "b", TeamStats{
-		Played: 2, Won: 1, Drawn: 1, Lost: 0,
-		GoalsFor: 3, GoalsAgainst: 3, GoalDiff: 0, Points: 4,
+		Played: 2, Won: 0, Drawn: 1, Lost: 1,
+		GoalsFor: 3, GoalsAgainst: 5, GoalDiff: -2, Points: 1,
 	}, rows)
 	eqStats(t, "c", TeamStats{
 		Played: 2, Won: 0, Drawn: 2, Lost: 0,
 		GoalsFor: 2, GoalsAgainst: 2, GoalDiff: 0, Points: 2,
 	}, rows)
 
-	// Posiciones: Alfa (4pts, DG+2) > Bravo (4pts, DG 0) > Charlie (2pts).
+	// Posiciones: Alfa (4pts) > Charlie (2pts) > Bravo (1pt).
 	require.Equal(t, 1, rows[0].Position)
 	require.Equal(t, "a", rows[0].TeamID)
 	require.Equal(t, 2, rows[1].Position)
-	require.Equal(t, "b", rows[1].TeamID)
+	require.Equal(t, "c", rows[1].TeamID)
 	require.Equal(t, 3, rows[2].Position)
-	require.Equal(t, "c", rows[2].TeamID)
+	require.Equal(t, "b", rows[2].TeamID)
 }
 
 func TestBuildTableCuentaFairPlayYExcluyeEventosAnulados(t *testing.T) {

@@ -11,8 +11,8 @@ import (
 
 // TeamView es la plantilla del equipo con el estado de inscripcion.
 type TeamView struct {
-	Team                   domain.Team
-	Players                []domain.Player
+	Team                    domain.Team
+	Players                 []domain.Player
 	RegistrationDeadlineUTC time.Time
 	RegistrationOpen        bool
 	MaxPlayers              int
@@ -23,7 +23,7 @@ type TeamView struct {
 func (s *Service) GetTeamView(ctx context.Context, teamID string) (TeamView, error) {
 	team, err := s.repo.FindTeamByID(ctx, teamID)
 	if err != nil {
-		return TeamView{}, err
+		return TeamView{}, notFound(err, "el equipo no existe")
 	}
 	players, err := s.repo.ListPlayers(ctx, teamID)
 	if err != nil {
@@ -57,7 +57,7 @@ type CreatePlayerInput struct {
 func (s *Service) AddPlayer(ctx context.Context, teamID string, in CreatePlayerInput) (domain.Player, error) {
 	team, err := s.repo.FindTeamByID(ctx, teamID)
 	if err != nil {
-		return domain.Player{}, err
+		return domain.Player{}, notFound(err, "el equipo no existe")
 	}
 	if err := domain.ValidFullName(in.FullName); err != nil {
 		return domain.Player{}, err
@@ -126,11 +126,11 @@ type UpdatePlayerInput struct {
 func (s *Service) UpdatePlayer(ctx context.Context, teamID, playerID string, in UpdatePlayerInput) (domain.Player, error) {
 	team, err := s.repo.FindTeamByID(ctx, teamID)
 	if err != nil {
-		return domain.Player{}, err
+		return domain.Player{}, notFound(err, "el equipo no existe")
 	}
 	player, err := s.repo.FindPlayerByID(ctx, playerID)
 	if err != nil {
-		return domain.Player{}, err
+		return domain.Player{}, notFound(err, "el jugador no existe")
 	}
 	if player.TeamID != team.ID {
 		return domain.Player{}, contract.NotFound("el jugador no pertenece a este equipo")
@@ -165,9 +165,9 @@ func (s *Service) UpdatePlayer(ctx context.Context, teamID, playerID string, in 
 	player.UpdatedAtUTC = s.clock.NowUTC()
 
 	if in.IsCaptain != nil && *in.IsCaptain && !player.IsCaptain {
-		if err := domain.EnsureSingleCaptain(players, player); err != nil {
-			return domain.Player{}, err
-		}
+		// La transferencia es atomica: desmarca al capitan anterior y
+		// marca al nuevo en la misma transaccion (unico capitan por
+		// plantilla, indice unico parcial en Postgres).
 		if err := s.transferCaptaincy(ctx, teamID, player); err != nil {
 			return domain.Player{}, err
 		}

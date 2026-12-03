@@ -56,13 +56,20 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (domainnews.NewsPo
 		return domainnews.NewsPost{}, err
 	}
 
+	// Comprobacion previa para dar un error claro. El indice UNIQUE sigue
+	// siendo la garantia final (carrera entre dos admins) y su violacion
+	// se traduce a Conflict en el adaptador postgres.
+	if existing, err := s.repo.GetBySlug(ctx, slug); err == nil && existing.ID != "" {
+		return domainnews.NewsPost{}, domainnews.ErrSlugTaken(slug)
+	}
+
 	post := domainnews.NewsPost{
-		Title:      title,
-		Slug:       slug,
-		Category:   category,
-		Summary:    summary,
-		BodyMD:     body,
-		IsPinned:   in.IsPinned,
+		Title:       title,
+		Slug:        slug,
+		Category:    category,
+		Summary:     summary,
+		BodyMD:      body,
+		IsPinned:    in.IsPinned,
 		IsPublished: false,
 	}
 

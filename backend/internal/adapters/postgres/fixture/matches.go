@@ -3,6 +3,7 @@ package fixture
 import (
 	"context"
 	"fmt"
+	"time"
 
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/fixture"
 	uc "github.com/copaurb/futsalpro/backend/internal/usecase/fixture"
@@ -43,7 +44,7 @@ func (r *Repo) InsertMatch(ctx context.Context, m domain.Match) (string, error) 
 		m.HomeScore, m.AwayScore,
 		m.HomeFoulsPeriod, m.AwayFoulsPeriod,
 		m.HomeTimeoutsPeriod, m.AwayTimeoutsPeriod,
-		m.ClockPeriod, m.ClockIsRunning, m.ClockStartedAtUTC,
+		m.ClockPeriod, m.ClockIsRunning, nullableTimestamptz(m.ClockStartedAtUTC),
 		m.ClockAccumulatedMS, m.StateVersion,
 		m.CreatedAtUTC, m.UpdatedAtUTC,
 	).Scan(&id)
@@ -106,7 +107,7 @@ func (r *Repo) UpdateMatch(ctx context.Context, m domain.Match) error {
 	_, err := r.Querier(ctx).Exec(ctx, q,
 		m.ID, string(m.Status),
 		m.HomeScore, m.AwayScore,
-		m.ClockPeriod, m.ClockIsRunning, m.ClockStartedAtUTC,
+		m.ClockPeriod, m.ClockIsRunning, nullableTimestamptz(m.ClockStartedAtUTC),
 		m.ClockAccumulatedMS,
 		m.StateVersion,
 		m.UpdatedAtUTC,
@@ -279,6 +280,15 @@ func scanMatch(row rowScanner) (domain.Match, error) {
 		m.EventsOperatorDeviceID = &v
 	}
 	return m, nil
+}
+
+// nullableTimestamptz convierte un instante opcional en un valor pgx,
+// de modo que NULL se distinga de la epoca Unix.
+func nullableTimestamptz(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
 }
 
 // rowScanner abstrae pgx.Row y pgx.Rows para el scan de partidos.

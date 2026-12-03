@@ -12,9 +12,9 @@ import (
 // Refleja el wireframe "Portal Home" (docs/03 §8.1) en tres secciones:
 // EN VIVO AHORA, PROXIMOS TORNEOS Y ACTIVOS, NOTICIAS Y COMUNICADOS.
 type HomeResponse struct {
-	LiveMatches   []LiveMatchResponse `json:"liveMatches"`
-	Tournaments   []TournamentResponse `json:"tournaments"`
-	News          []HomeNewsResponse   `json:"news"`
+	LiveMatches    []LiveMatchResponse  `json:"liveMatches"`
+	Tournaments    []TournamentResponse `json:"tournaments"`
+	News           []HomeNewsResponse   `json:"news"`
 	GeneratedAtUTC time.Time            `json:"generatedAtUtc"`
 }
 
@@ -23,17 +23,25 @@ type HomeResponse struct {
 // El texto de "scoreLabel" reproduce la linea del hero:
 // "[● EN VIVO] Copa 2026 • 1° Tiempo 08:12 • Los Olivos 2 - 1 Pinar".
 type LiveMatchResponse struct {
-	MatchID      string               `json:"matchId"`
-	TournamentID string               `json:"tournamentId"`
-	Tournament   TournamentResponse   `json:"tournament"`
-	HomeTeam     TeamResponse         `json:"homeTeam"`
-	AwayTeam     TeamResponse         `json:"awayTeam"`
-	HomeScore    int                  `json:"homeScore"`
-	AwayScore    int                  `json:"awayScore"`
-	Period       int                  `json:"period"`
-	PeriodLabel  string               `json:"periodLabel"`
-	Clock        ClockResponse        `json:"clock"`
-	ScoreLabel   string               `json:"scoreLabel"`
+	MatchID      string          `json:"matchId"`
+	TournamentID string          `json:"tournamentId"`
+	Tournament   TournamentBrief `json:"tournament"`
+	HomeTeam     TeamResponse    `json:"homeTeam"`
+	AwayTeam     TeamResponse    `json:"awayTeam"`
+	HomeScore    int             `json:"homeScore"`
+	AwayScore    int             `json:"awayScore"`
+	Period       int             `json:"period"`
+	PeriodLabel  string          `json:"periodLabel"`
+	Clock        ClockResponse   `json:"clock"`
+	ScoreLabel   string          `json:"scoreLabel"`
+}
+
+// TournamentBrief es la referencia minima a un torneo dentro de un
+// partido en vivo: la tarjeta del torneo lleva los datos de inscripcion.
+type TournamentBrief struct {
+	ID   string `json:"id"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
 }
 
 // TeamResponse identifica a un equipo en la portada.
@@ -49,6 +57,7 @@ type ClockResponse struct {
 	IsRunning bool   `json:"isRunning"`
 	ElapsedMS int64  `json:"elapsedMs"`
 	Display   string `json:"display"`
+	Minute    int    `json:"minute"`
 }
 
 // TournamentResponse es un torneo activo o proximo con sus accesos directos.
@@ -82,7 +91,7 @@ type HomeNewsResponse struct {
 // El frontend la usa para calcular el clock skew del cronometro.
 type TimeResponse struct {
 	ServerTimeUTC time.Time `json:"server_time_utc"`
-	UnixMS         int64     `json:"unix_ms"`
+	UnixMS        int64     `json:"unix_ms"`
 }
 
 // toHomeResponse mapea el agregado del caso de uso al DTO de salida.
@@ -98,17 +107,22 @@ func toHomeResponse(home public.Home) HomeResponse {
 		out.LiveMatches = append(out.LiveMatches, LiveMatchResponse{
 			MatchID:      m.MatchID,
 			TournamentID: m.TournamentID,
-			Tournament:   toTournamentResponse(m.Tournament),
-			HomeTeam:     toTeamResponse(m.HomeTeam),
-			AwayTeam:     toTeamResponse(m.AwayTeam),
-			HomeScore:    m.HomeScore,
-			AwayScore:    m.AwayScore,
-			Period:       m.Period,
-			PeriodLabel:  m.PeriodLabel,
+			Tournament: TournamentBrief{
+				ID:   m.Tournament.ID,
+				Slug: m.Tournament.Slug,
+				Name: m.Tournament.Name,
+			},
+			HomeTeam:    toTeamResponse(m.HomeTeam),
+			AwayTeam:    toTeamResponse(m.AwayTeam),
+			HomeScore:   m.HomeScore,
+			AwayScore:   m.AwayScore,
+			Period:      m.Period,
+			PeriodLabel: m.PeriodLabel,
 			Clock: ClockResponse{
 				IsRunning: m.Clock.IsRunning,
 				ElapsedMS: m.Clock.ElapsedMS,
 				Display:   m.Clock.Display,
+				Minute:    m.Clock.Minute,
 			},
 			ScoreLabel: scoreLabel(m),
 		})

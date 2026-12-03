@@ -14,14 +14,17 @@ const (
 	PhaseKnockout = "KNOCKOUT"
 )
 
+// MaxPhaseLength es la longitud maxima admitida para el nombre de una fase.
+const MaxPhaseLength = 32
+
 // Tipos de evento de mesa. ADMIN_OVERRIDE es la auditoria del Admin.
 const (
-	EventTypeGoal         = "GOAL"
-	EventTypeYellow       = "YELLOW"
-	EventTypeRed          = "RED"
-	EventTypeFoul         = "FOUL"
-	EventTypeTimeout      = "TIMEOUT"
-	EventTypePeriodSwitch = "PERIOD_SWITCH"
+	EventTypeGoal          = "GOAL"
+	EventTypeYellow        = "YELLOW"
+	EventTypeRed           = "RED"
+	EventTypeFoul          = "FOUL"
+	EventTypeTimeout       = "TIMEOUT"
+	EventTypePeriodSwitch  = "PERIOD_SWITCH"
 	EventTypeAdminOverride = "ADMIN_OVERRIDE"
 )
 
@@ -66,20 +69,20 @@ type TeamRef struct {
 
 // MatchEvent es una entrada de la linea de tiempo del partido.
 type MatchEvent struct {
-	ID                 string
-	TournamentID       string
-	MatchID            string
-	EventType          string
-	TeamID             *string
-	PlayerID           *string
-	Period             int
-	MatchMinute        int
-	ElapsedMSInPeriod  int64
-	Metadata           map[string]any
-	RecordedByUserID   *string
-	DeviceID           *string
-	OccurredAtUTC      time.Time
-	VoidedAtUTC        *time.Time
+	ID                string
+	TournamentID      string
+	MatchID           string
+	EventType         string
+	TeamID            *string
+	PlayerID          *string
+	Period            int
+	MatchMinute       int
+	ElapsedMSInPeriod int64
+	Metadata          map[string]any
+	RecordedByUserID  *string
+	DeviceID          *string
+	OccurredAtUTC     time.Time
+	VoidedAtUTC       *time.Time
 }
 
 // MatchDetail agrupa el partido con su linea de tiempo de eventos.

@@ -18,8 +18,8 @@ type LoginInput struct {
 
 // LoginOutput es el resultado del login: token de sesion y datos del equipo.
 type LoginOutput struct {
-	Token       string
-	Team        domain.Team
+	Token        string
+	Team         domain.Team
 	TournamentID string
 }
 
@@ -38,7 +38,7 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginOutput, error)
 
 	team, err := s.findTeamForLogin(ctx, in)
 	if err != nil {
-		return err
+		return LoginOutput{}, err
 	}
 
 	if !s.hasher.Verify(team.CaptainPINHash, in.PIN) {

@@ -37,6 +37,7 @@ func (s *Service) toMatchView(m LiveMatch, now time.Time) MatchView {
 			IsRunning: m.ClockIsRunning,
 			ElapsedMS: elapsed,
 			Display:   FormatClock(elapsed),
+			Minute:    OfficialMinute(elapsed, m.ClockPeriod, m.HalfDurationMinutes),
 		},
 	}
 }

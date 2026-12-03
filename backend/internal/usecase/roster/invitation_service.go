@@ -4,11 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
+	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
 	"github.com/copaurb/futsalpro/backend/internal/platform/idgen"
-	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 )
 
 // maxTokenAttempts acota los reintentos ante colision de token.
@@ -49,7 +48,7 @@ func (s *Service) GenerateToken(ctx context.Context, tournamentID, urbanization 
 		return domain.Invitation{}, domain.ErrTournamentFull(maxTeams)
 	}
 
-	slug := SlugFrom(urbanization)
+	slug := urbanization
 	for attempt := 0; attempt < maxTokenAttempts; attempt++ {
 		token, err := s.ids.InvitationToken(slug)
 		if err != nil {
@@ -96,24 +95,4 @@ func (s *Service) RevokeToken(ctx context.Context, id string) error {
 		return err
 	}
 	return s.repo.Revoke(ctx, id)
-}
-
-// SlugFrom normaliza un texto para usarlo como SLUG dentro del token.
-// No forma parte del dominio de invitaciones: es una normalizacion de
-// presentacion usada al generar el token legible.
-func SlugFrom(text string) string {
-	var b strings.Builder
-	for _, r := range strings.ToUpper(text) {
-		switch {
-		case r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
-			b.WriteRune(r)
-		case r == ' ' || r == '-' || r == '_':
-			b.WriteRune('-')
-		}
-	}
-	out := strings.Trim(b.String(), "-")
-	if len(out) > 20 {
-		out = out[:20]
-	}
-	return out
 }

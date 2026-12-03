@@ -55,10 +55,10 @@ func (s *Service) OverrideMatch(ctx context.Context, matchID string, cmd Overrid
 	}
 
 	s.publish(s.matchEvent(events.TypeMatchScoreUpdated, updated, map[string]any{
-		"status":         string(updated.Status),
-		"homeScore":      updated.HomeScore,
-		"awayScore":      updated.AwayScore,
-		"adminOverride":  true,
+		"status":        string(updated.Status),
+		"homeScore":     updated.HomeScore,
+		"awayScore":     updated.AwayScore,
+		"adminOverride": true,
 	}))
 	return updated, nil
 }

@@ -81,7 +81,7 @@ func ValidateSlug(slug string) *contract.AppError {
 	if len(slug) > SlugMaxLength {
 		return contract.Validation("el slug es demasiado largo", map[string]any{
 			"field": "slug",
-			"max": SlugMaxLength,
+			"max":   SlugMaxLength,
 		})
 	}
 	if strings.HasPrefix(slug, "-") || strings.HasSuffix(slug, "-") {

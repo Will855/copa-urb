@@ -1,7 +1,6 @@
 package standings
 
 import (
-	"context"
 	"time"
 
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
@@ -60,6 +59,3 @@ func NewService(d Deps) *Service {
 func (s *Service) cacheTTLSeconds() int {
 	return int(s.cacheTTL / time.Second)
 }
-
-// ctx es un alias interno para dejar claro que el contexto siempre viaja.
-type ctxKey = context.Context

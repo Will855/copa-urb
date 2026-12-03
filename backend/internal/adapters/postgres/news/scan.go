@@ -2,7 +2,6 @@ package news
 
 import (
 	"errors"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -74,13 +73,4 @@ func uuidPtr(u pgtype.UUID) *string {
 	}
 	s := u.String()
 	return &s
-}
-
-// timePtr convierte un timestamptz nullable a puntero a time.Time.
-func timePtr(t pgtype.Timestamptz) *time.Time {
-	if !t.Valid {
-		return nil
-	}
-	v := t.Time.UTC()
-	return &v
 }

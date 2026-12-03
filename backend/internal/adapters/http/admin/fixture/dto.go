@@ -88,7 +88,7 @@ type MatchEventResponse struct {
 
 // MatchDetailResponse es el partido con su linea de tiempo de eventos.
 type MatchDetailResponse struct {
-	Match  MatchResponse       `json:"match"`
+	Match  MatchResponse        `json:"match"`
 	Events []MatchEventResponse `json:"events"`
 }
 

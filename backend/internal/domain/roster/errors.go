@@ -36,11 +36,6 @@ func ErrTokenRevoked() *contract.AppError {
 	return contract.Conflict("esta invitacion fue revocada")
 }
 
-// ErrInvitationNotFound indica que no existe una invitacion con ese token.
-func ErrInvitationNotFound() *contract.AppError {
-	return contract.NotFound("no existe una invitacion con ese token")
-}
-
 // ErrRegistrationClosed indica que se vencio el plazo de inscripcion de
 // plantilla. Se materializa con el codigo estable REGISTRATION_CLOSED (403).
 func ErrRegistrationClosed() *contract.AppError {

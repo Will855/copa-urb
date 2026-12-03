@@ -36,7 +36,7 @@ func (r *PlayerRepo) InsertPlayer(ctx context.Context, player domain.Player) (do
 	).Scan(&out.ID, &out.TournamentID, &out.TeamID, &out.FullName, &out.JerseyNumber,
 		&out.IsGoalkeeper, &out.IsCaptain, &out.CreatedAtUTC, &out.UpdatedAtUTC)
 	if err != nil {
-		if translated := translatePlayerInsertError(err, player.JerseyNumber); translated != err {
+		if translated, ok := translatePlayerInsertError(err, player.JerseyNumber); ok {
 			return domain.Player{}, translated
 		}
 		return domain.Player{}, wrapDB("insert player", err)
@@ -113,7 +113,7 @@ func (r *PlayerRepo) UpdatePlayer(ctx context.Context, player domain.Player) err
 	tag, err := q.Exec(ctx, query, player.ID, player.FullName, player.JerseyNumber,
 		player.IsGoalkeeper, player.IsCaptain, player.UpdatedAtUTC)
 	if err != nil {
-		if translated := translatePlayerUpdateError(err, player.JerseyNumber); translated != err {
+		if translated, ok := translatePlayerUpdateError(err, player.JerseyNumber); ok {
 			return translated
 		}
 		return wrapDB("update player", err)

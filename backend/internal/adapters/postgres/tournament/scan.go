@@ -15,11 +15,12 @@ import (
 
 // scanTournament mapea una fila a la entidad de dominio.
 //
-// created_by_user_id es nullable, asi que se lee como pgtype.UUID para
-// distinguir "sin creador" de "creador".
+// id y created_by_user_id son UUID: se leen como pgtype.UUID porque
+// created_by_user_id es nullable (distinguir "sin creador" de "creador").
 func scanTournament(row scanner) (*domain.Tournament, error) {
 	var (
 		t           domain.Tournament
+		id          pgtype.UUID
 		status      string
 		clockType   string
 		createdBy   pgtype.UUID
@@ -27,7 +28,7 @@ func scanTournament(row scanner) (*domain.Tournament, error) {
 	)
 
 	err := row.Scan(
-		&t.ID,
+		&id,
 		&t.Slug,
 		&t.Name,
 		&status,
@@ -53,11 +54,12 @@ func scanTournament(row scanner) (*domain.Tournament, error) {
 		return nil, translateError(err, "no se pudo mapear la fila del torneo")
 	}
 
+	t.ID = id.String()
 	t.Status = domain.Status(status)
 	t.ClockType = domain.ClockType(clockType)
 	t.Tiebreakers = tiebreakers
 	if createdBy.Valid {
-		t.CreatedByUserID = uuid.UUID(createdBy.Bytes).String()
+		t.CreatedByUserID = createdBy.String()
 	}
 
 	return &t, nil
@@ -68,17 +70,31 @@ type scanner interface {
 	Scan(dest ...any) error
 }
 
-// nullString convierte "" en NULL para las columnas nullable.
-func nullString(v string) any {
-	if v == "" {
-		return nil
+// uuidArg convierte un UUID en string a un valor parametrizable.
+//
+// pgx exige un valor que implemente UUIDValuer para las columnas uuid: un
+// string suelto no se puede codificar en binario.
+func uuidArg(id string) (any, error) {
+	parsed, err := uuid.Parse(id)
+	if err != nil {
+		return nil, contract.Validation("el identificador no es un UUID valido", map[string]any{
+			"id": id,
+		})
 	}
-	return v
+	return pgtype.UUID{Bytes: parsed, Valid: true}, nil
+}
+
+// nullUUIDArg devuelve NULL si el identificador viene vacio.
+func nullUUIDArg(id string) (any, error) {
+	if id == "" {
+		return nil, nil
+	}
+	return uuidArg(id)
 }
 
 // isNoRows indica si el error es "no hay filas".
 func isNoRows(err error) bool {
-	return err == pgx.ErrNoRows
+	return errors.Is(err, pgx.ErrNoRows)
 }
 
 // translateError convierte errores de PostgreSQL en errores de aplicacion.

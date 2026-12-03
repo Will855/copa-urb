@@ -1,6 +1,5 @@
 package standings
 
-
 // BuildTable calcula la tabla de posiciones del torneo.
 //
 // Solo cuentan los partidos LIVE y FINISHED, y los eventos anulados

@@ -18,10 +18,10 @@ type RedeemInvitationRequest struct {
 
 // RedeemInvitationResponse confirma el canje y entrega las credenciales.
 type RedeemInvitationResponse struct {
-	TeamID       string `json:"teamId"`
-	TournamentID string `json:"tournamentId"`
-	TeamName     string `json:"teamName"`
-	AccessCode   string `json:"accessCode"`
+	TeamID       string         `json:"teamId"`
+	TournamentID string         `json:"tournamentId"`
+	TeamName     string         `json:"teamName"`
+	AccessCode   string         `json:"accessCode"`
 	Captain      PlayerResponse `json:"captain"`
 }
 
@@ -79,12 +79,12 @@ type TeamResponse struct {
 
 // RosterResponse es la plantilla con el estado del plazo de inscripcion.
 type RosterResponse struct {
-	Team                    TeamResponse      `json:"team"`
-	Players                 []PlayerResponse  `json:"players"`
-	RegistrationDeadlineUTC time.Time         `json:"registrationDeadlineUtc"`
-	RegistrationOpen        bool              `json:"registrationOpen"`
-	MaxPlayers              int               `json:"maxPlayers"`
-	MinPlayers              int               `json:"minPlayers"`
+	Team                    TeamResponse     `json:"team"`
+	Players                 []PlayerResponse `json:"players"`
+	RegistrationDeadlineUTC time.Time        `json:"registrationDeadlineUtc"`
+	RegistrationOpen        bool             `json:"registrationOpen"`
+	MaxPlayers              int              `json:"maxPlayers"`
+	MinPlayers              int              `json:"minPlayers"`
 }
 
 // ToPlayerResponse mapea una entidad de dominio a su DTO.

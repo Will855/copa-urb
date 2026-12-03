@@ -18,10 +18,10 @@ const uniqueViolationCode = "23505"
 
 // Nombres de las constraints de unicidad del esquema (migrations/0001).
 const (
-	constraintTeamName       = "teams_tournament_id_name_key"
-	constraintTeamAccessCode = "teams_tournament_id_access_code_key"
-	constraintPlayerJersey   = "players_team_id_jersey_number_key"
-	constraintSingleCaptain  = "uq_players_single_captain_per_team"
+	constraintTeamName        = "teams_tournament_id_name_key"
+	constraintTeamAccessCode  = "teams_tournament_id_access_code_key"
+	constraintPlayerJersey    = "players_team_id_jersey_number_key"
+	constraintSingleCaptain   = "uq_players_single_captain_per_team"
 	constraintInvitationToken = "invitations_token_key"
 )
 
@@ -46,58 +46,60 @@ func isNoRows(err error) bool {
 }
 
 // translateInvitationInsertError traduce los errores del INSERT de invitations.
-func translateInvitationInsertError(err error) error {
+//
+// Devuelve (error, true) solo cuando hubo una traduccion de negocio.
+func translateInvitationInsertError(err error) (error, bool) {
 	if !isUniqueViolation(err) {
-		return err
+		return err, false
 	}
 	if constraintOf(err) == constraintInvitationToken {
-		return domain.ErrTokenCollision
+		return domain.ErrTokenCollision, true
 	}
-	return contract.Conflict("ya existe una invitacion con esos datos")
+	return contract.Conflict("ya existe una invitacion con esos datos"), true
 }
 
 // translateTeamInsertError traduce los errores de unicidad del INSERT de teams.
-func translateTeamInsertError(err error, teamName string) error {
+func translateTeamInsertError(err error, teamName string) (error, bool) {
 	if !isUniqueViolation(err) {
-		return err
+		return err, false
 	}
 	switch constraintOf(err) {
 	case constraintTeamName:
-		return domain.ErrDuplicateTeamName(teamName)
+		return domain.ErrDuplicateTeamName(teamName), true
 	case constraintTeamAccessCode:
-		return domain.ErrAccessCodeCollision
+		return domain.ErrAccessCodeCollision, true
 	default:
-		return contract.Conflict("ya existe un equipo con esos datos en este torneo")
+		return contract.Conflict("ya existe un equipo con esos datos en este torneo"), true
 	}
 }
 
 // translatePlayerInsertError traduce los errores de unicidad del INSERT de players.
-func translatePlayerInsertError(err error, jerseyNumber int) error {
+func translatePlayerInsertError(err error, jerseyNumber int) (error, bool) {
 	if !isUniqueViolation(err) {
-		return err
+		return err, false
 	}
 	switch constraintOf(err) {
 	case constraintPlayerJersey:
-		return domain.ErrDuplicateJersey(jerseyNumber)
+		return domain.ErrDuplicateJersey(jerseyNumber), true
 	case constraintSingleCaptain:
-		return contract.Conflict("el equipo ya tiene un capitan")
+		return contract.Conflict("el equipo ya tiene un capitan"), true
 	default:
-		return contract.Conflict("ya existe un jugador con esos datos en este equipo")
+		return contract.Conflict("ya existe un jugador con esos datos en este equipo"), true
 	}
 }
 
 // translatePlayerUpdateError traduce los errores de unicidad del UPDATE de players.
-func translatePlayerUpdateError(err error, jerseyNumber int) error {
+func translatePlayerUpdateError(err error, jerseyNumber int) (error, bool) {
 	if !isUniqueViolation(err) {
-		return err
+		return err, false
 	}
 	switch constraintOf(err) {
 	case constraintPlayerJersey:
-		return domain.ErrDuplicateJersey(jerseyNumber)
+		return domain.ErrDuplicateJersey(jerseyNumber), true
 	case constraintSingleCaptain:
-		return contract.Conflict("el equipo ya tiene un capitan")
+		return contract.Conflict("el equipo ya tiene un capitan"), true
 	default:
-		return contract.Conflict("no se pudo actualizar el jugador")
+		return contract.Conflict("no se pudo actualizar el jugador"), true
 	}
 }
 

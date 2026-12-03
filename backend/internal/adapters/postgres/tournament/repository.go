@@ -47,11 +47,16 @@ func (r *Repository) Create(ctx context.Context, t *domain.Tournament) (*domain.
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, now(), now())
 		RETURNING ` + columnasTorneo
 
+	createdBy, err := nullUUIDArg(t.CreatedByUserID)
+	if err != nil {
+		return nil, err
+	}
+
 	row := r.txManager.Resolve(ctx).QueryRow(ctx, sql,
 		t.Slug,
 		t.Name,
 		string(t.Status),
-		nullString(t.CreatedByUserID),
+		createdBy,
 		t.MaxTeams,
 		t.MinPlayers,
 		t.MaxPlayers,
@@ -75,7 +80,12 @@ func (r *Repository) Create(ctx context.Context, t *domain.Tournament) (*domain.
 func (r *Repository) GetByID(ctx context.Context, id string) (*domain.Tournament, error) {
 	const sql = `SELECT ` + columnasTorneo + ` FROM tournaments WHERE id = $1`
 
-	t, err := scanTournament(r.txManager.Resolve(ctx).QueryRow(ctx, sql, id))
+	arg, err := uuidArg(id)
+	if err != nil {
+		return nil, err
+	}
+
+	t, err := scanTournament(r.txManager.Resolve(ctx).QueryRow(ctx, sql, arg))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

@@ -33,8 +33,13 @@ func (r *Repository) Update(ctx context.Context, t *domain.Tournament) (*domain.
 		WHERE id = $1
 		RETURNING ` + columnasTorneo
 
+	idArg, err := uuidArg(t.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	row := r.txManager.Resolve(ctx).QueryRow(ctx, sql,
-		t.ID,
+		idArg,
 		t.Slug,
 		t.Name,
 		string(t.Status),

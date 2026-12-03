@@ -5,9 +5,9 @@ import "github.com/copaurb/futsalpro/backend/internal/shared/contract"
 // ErrInvalidCategory builds the validation error for an unknown category.
 func ErrInvalidCategory(value string) *contract.AppError {
 	return contract.Validation("categoria de noticia invalida", map[string]any{
-		"field":    "category",
-		"value":    value,
-		"allowed":  categoryNames(),
+		"field":   "category",
+		"value":   value,
+		"allowed": categoryNames(),
 	})
 }
 

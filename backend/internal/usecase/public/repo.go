@@ -25,31 +25,31 @@ type TeamRef struct {
 // de arranque) porque el calculo del tiempo transcurrido depende del reloj
 // autoritativo, que solo existe en el caso de uso.
 type LiveMatch struct {
-	MatchID           string
-	TournamentID      string
-	TournamentSlug    string
-	TournamentName    string
-	HomeTeam          TeamRef
-	AwayTeam          TeamRef
-	HomeScore         int
-	AwayScore         int
-	ClockPeriod       int
-	ClockIsRunning    bool
-	ClockStartedAtUTC *time.Time
-	ClockAccumulatedMS int64
+	MatchID             string
+	TournamentID        string
+	TournamentSlug      string
+	TournamentName      string
+	HomeTeam            TeamRef
+	AwayTeam            TeamRef
+	HomeScore           int
+	AwayScore           int
+	ClockPeriod         int
+	ClockIsRunning      bool
+	ClockStartedAtUTC   *time.Time
+	ClockAccumulatedMS  int64
 	HalfDurationMinutes int
 }
 
 // ActiveTournament es un torneo abierto o en curso con sus accesos directos.
 type ActiveTournament struct {
-	ID                    string
-	Slug                  string
-	Name                  string
-	Status                string
-	MaxTeams              int
-	RegisteredTeams       int
+	ID                      string
+	Slug                    string
+	Name                    string
+	Status                  string
+	MaxTeams                int
+	RegisteredTeams         int
 	RegistrationDeadlineUTC time.Time
-	FirstMatchAtUTC       *time.Time
+	FirstMatchAtUTC         *time.Time
 }
 
 // FreeSlots calcula las plazas libres de inscripcion.

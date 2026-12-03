@@ -7,9 +7,9 @@ import (
 
 	"github.com/copaurb/futsalpro/backend/internal/adapters/http/respond"
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/fixture"
-	uc "github.com/copaurb/futsalpro/backend/internal/usecase/fixture"
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 	"github.com/copaurb/futsalpro/backend/internal/shared/ports"
+	uc "github.com/copaurb/futsalpro/backend/internal/usecase/fixture"
 	"github.com/go-chi/chi/v5"
 )
 

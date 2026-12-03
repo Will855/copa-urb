@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	domainnews "github.com/copaurb/futsalpro/backend/internal/domain/news"
-	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 )
 
 // UpdateInput describe una edicion parcial de una noticia.
@@ -117,9 +116,4 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 // SetPinned fija o quita el anclaje de la noticia en portada.
 func (s *Service) SetPinned(ctx context.Context, id string, pinned bool) (domainnews.NewsPost, error) {
 	return s.Update(ctx, id, UpdateInput{IsPinned: &pinned})
-}
-
-// ErrUnknownField build a validation error for an unknown field.
-func ErrUnknownField(field string) *contract.AppError {
-	return contract.Validation("campo desconocido: "+field, map[string]any{"field": field})
 }

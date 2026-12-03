@@ -2,12 +2,13 @@ package captain
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
+	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
 	"github.com/copaurb/futsalpro/backend/internal/platform/idgen"
-	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 	"github.com/copaurb/futsalpro/backend/internal/shared/ports"
 )
@@ -82,4 +83,12 @@ func (s *Service) teamRules(ctx context.Context, tournamentID string) (Rules, er
 // normalizeTrim recorta espacios sobrantes de un texto de entrada.
 func normalizeTrim(s string) string {
 	return strings.TrimSpace(s)
+}
+
+// notFound traduce el sentinel de dominio a un 404 de la API.
+func notFound(err error, message string) error {
+	if errors.Is(err, domain.ErrNotFound) {
+		return contract.NotFound(message)
+	}
+	return err
 }

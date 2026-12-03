@@ -96,7 +96,40 @@ Un comando `cmd/seed` que cree:
 - 4 equipos con sus capitanes y ~7 jugadores cada uno.
 - Round-robin de la primera jornada.
 
-## 7. Verificacion final
+## 7. Deuda tecnica detectada por los modulos
+
+### 7.1 Duplicacion de la entidad `Match`
+
+`internal/domain/fixture/types.go` y `internal/domain/match/entity.go` declaran
+cada una su propia entidad `Match` para la misma tabla `matches`:
+
+| | `fixture.Match` | `match.Match` |
+| :--- | :--- | :--- |
+| Reloj | campos planos (`ClockPeriod`, `ClockIsRunning`, ...) | value object `ClockState` |
+| `MVPPlayerID` | `*string` (nullable) | `string` |
+| Proposito | lectura/listado + override admin | transiciones de estado en vivo |
+
+Es una consecuencia directa de la regla "ningun `domain/<modulo>` importa otro
+`domain/<modulo>`": cada modulo proyecta la fila a la forma que necesita.
+
+**Decision pendiente.** Opciones:
+
+1. **Dejarlo asi** (recomendado por ahora). Son dos vistas legitimas de la
+   misma fila en dos contextos distintos. El coste es que un cambio de
+   esquema hay que replicarlo en dos sitios.
+2. **Mover `Match` a `shared/contract`**: elimina la duplicacion pero crea un
+   nucleo compartido que acopla `fixture` y `match`.
+
+Revisar en la fase de integracion si la duplicacion se vuelve un problema
+real (p. ej. si aparece un tercer modulo que tambien necesite `Match`).
+
+### 7.2 `DetailProvider` de fixture
+
+`usecase/fixture` define `DetailProvider` (detalle de partido con linea de
+tiempo). Lo consume el endpoint publico `/tournaments/:slug/matches/:matchId`.
+La integracion debe inyectar la implementacion correspondiente.
+
+## 8. Verificacion final
 
 ```bash
 cd backend

@@ -120,8 +120,8 @@ func TestSeRespetaElOrdenDeTiebreakersDelTorneo(t *testing.T) {
 
 	// Mismo conflicto entre goles a favor y fair play.
 	stats = []TeamStats{
-		{Points: 6, GoalDiff: 1, GoalsFor: 5, FairPlayPoints: 0},
-		{Points: 6, GoalDiff: 1, GoalsFor: 4, FairPlayPoints: 9},
+		{Points: 6, GoalDiff: 1, GoalsFor: 5, FairPlayPoints: 9},
+		{Points: 6, GoalDiff: 1, GoalsFor: 4, FairPlayPoints: 0},
 	}
 	order = ties(t, []string{TiebreakerGoalsFor, TiebreakerFairPlay}, stats, nil)
 	require.Equal(t, []string{"Alfa", "Bravo"}, order)

@@ -47,13 +47,13 @@ type Team struct {
 
 // Player es un integrante de la plantilla de un equipo.
 type Player struct {
-	ID            string
-	TournamentID  string
-	TeamID        string
-	FullName      string
-	JerseyNumber  int
-	IsGoalkeeper  bool
-	IsCaptain     bool
-	CreatedAtUTC  time.Time
-	UpdatedAtUTC  time.Time
+	ID           string
+	TournamentID string
+	TeamID       string
+	FullName     string
+	JerseyNumber int
+	IsGoalkeeper bool
+	IsCaptain    bool
+	CreatedAtUTC time.Time
+	UpdatedAtUTC time.Time
 }

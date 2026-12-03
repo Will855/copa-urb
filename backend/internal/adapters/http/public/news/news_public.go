@@ -56,22 +56,3 @@ func (h *Handler) ListNews(w http.ResponseWriter, r *http.Request) {
 
 	respond.OKWithMeta(w, r, data, news.PageMeta(filter, total))
 }
-
-// Home responde GET /api/v1/home.
-func (h *Handler) Home(w http.ResponseWriter, r *http.Request) {
-	home, err := h.public.GetHome(r.Context())
-	if err != nil {
-		respond.Error(w, r, err)
-		return
-	}
-	respond.OK(w, r, toHomeResponse(home))
-}
-
-// Time responde GET /api/v1/time.
-func (h *Handler) Time(w http.ResponseWriter, r *http.Request) {
-	t := h.public.GetTime()
-	respond.OK(w, r, TimeResponse{
-		ServerTimeUTC: t.ServerTimeUTC,
-		UnixMS:         t.UnixMS,
-	})
-}

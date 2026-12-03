@@ -45,14 +45,22 @@ func ValidateNoDuplicatePair(existing []Pair, candidate Pair) error {
 
 // ValidatePhase comprueba que la fase tenga un valor utilizable.
 // La fase vacia se interpreta como fase regular.
+//
+// No se fija una lista cerrada de fases: el torneo puede definir las suyas
+// (grupos, fases eliminatorias...). Solo se exige un token estable en
+// mayusculas para que el calendario sea ordenable y no ambiguo.
 func ValidatePhase(phase string) error {
 	if phase == "" {
 		return nil
 	}
-	switch phase {
-	case PhaseRegular, PhaseKnockout:
-		return nil
-	default:
+	if len(phase) > MaxPhaseLength {
 		return ErrInvalidPhase
 	}
+	for _, r := range phase {
+		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' {
+			continue
+		}
+		return ErrInvalidPhase
+	}
+	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/fixture"
+	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 )
 
 // ListMatches devuelve el calendario de partidos de un torneo.
@@ -53,4 +54,26 @@ func (s *Service) GetMatchDetail(ctx context.Context, matchID string) (domain.Ma
 	}
 
 	return domain.MatchDetail{Match: m, Events: evs}, nil
+}
+
+// GetMatchDetailForTournament devuelve el detalle de un partido exigiendo
+// que pertenezca al torneo indicado.
+//
+// Es la lectura que consume el endpoint publico
+// GET /tournaments/:slug/matches/:matchId: el modulo publico resuelve el
+// slug a tournament_id y llama a esta operacion, de modo que un partido de
+// otro torneo no se puede leer por accidente.
+func (s *Service) GetMatchDetailForTournament(ctx context.Context, tournamentID, matchID string) (domain.MatchDetail, error) {
+	if tournamentID == "" {
+		return domain.MatchDetail{}, contractValidation("tournamentId es obligatorio", "tournamentId")
+	}
+
+	detail, err := s.GetMatchDetail(ctx, matchID)
+	if err != nil {
+		return domain.MatchDetail{}, err
+	}
+	if detail.Match.TournamentID != tournamentID {
+		return domain.MatchDetail{}, contract.NotFound("partido no encontrado")
+	}
+	return detail, nil
 }

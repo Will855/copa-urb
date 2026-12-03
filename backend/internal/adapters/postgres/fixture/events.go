@@ -14,6 +14,19 @@ import (
 // errTeamNotFound se propaga al caso de uso para que lo traduzca a 404.
 var errTeamNotFound = uc.ErrTeamNotFound
 
+// nullableUUID convierte un UUID opcional en un valor pgx, de modo que NULL
+// se distinga de la cadena vacia.
+func nullableUUID(id *string) pgtype.UUID {
+	if id == nil || *id == "" {
+		return pgtype.UUID{}
+	}
+	var u pgtype.UUID
+	if err := u.Scan(*id); err != nil {
+		return pgtype.UUID{}
+	}
+	return u
+}
+
 // isNoRows indica si el error es "no rows" de pgx.
 func isNoRows(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
 
@@ -36,9 +49,10 @@ func (r *Repo) AppendEvent(ctx context.Context, ev domain.MatchEvent) (string, e
 
 	var id string
 	err = r.Querier(ctx).QueryRow(ctx, q,
-		ev.TournamentID, ev.MatchID, ev.EventType, ev.TeamID, ev.PlayerID,
+		ev.TournamentID, ev.MatchID, ev.EventType,
+		nullableUUID(ev.TeamID), nullableUUID(ev.PlayerID),
 		ev.Period, ev.MatchMinute, ev.ElapsedMSInPeriod,
-		string(metadata), ev.RecordedByUserID, ev.DeviceID, ev.OccurredAtUTC,
+		string(metadata), nullableUUID(ev.RecordedByUserID), ev.DeviceID, ev.OccurredAtUTC,
 	).Scan(&id)
 	if err != nil {
 		return "", translateError(err)

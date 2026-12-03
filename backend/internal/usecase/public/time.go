@@ -8,7 +8,7 @@ import "time"
 // reloj del dispositivo difiere del servidor, corrige sus conteos.
 type ServerTime struct {
 	ServerTimeUTC time.Time `json:"server_time_utc"`
-	UnixMS         int64     `json:"unix_ms"`
+	UnixMS        int64     `json:"unix_ms"`
 }
 
 // GetTime devuelve la hora actual del servidor en UTC.

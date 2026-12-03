@@ -1,6 +1,7 @@
 package fixture
 
 import (
+	"context"
 	"time"
 
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/fixture"
@@ -22,20 +23,32 @@ type Service struct {
 
 // Deps son las dependencias del caso de uso.
 type Deps struct {
+	// Repository es la persistencia del calendario (obligatorio).
 	Repository Repository
-	TxManager  ports.TxManager
-	Clock      clock.Clock
-	Publisher  events.Publisher
+	// TxManager delimita las operaciones atomicas (opcional: por defecto no
+	// hay transaccion, util en tests y en lecturas).
+	TxManager ports.TxManager
+	// Clock es el reloj autoritativo (por defecto el reloj del sistema).
+	Clock clock.Clock
+	// Publisher es el bus de eventos (opcional).
+	Publisher events.Publisher
 }
 
 // NewService crea el servicio de calendario.
 func NewService(deps Deps) *Service {
-	return &Service{
+	svc := &Service{
 		repo:      deps.Repository,
 		txManager: deps.TxManager,
 		clk:       deps.Clock,
 		publisher: deps.Publisher,
 	}
+	if svc.txManager == nil {
+		svc.txManager = noopTxManager{}
+	}
+	if svc.clk == nil {
+		svc.clk = clock.New()
+	}
+	return svc
 }
 
 // now devuelve el instante actual en UTC a traves del reloj inyectado.
@@ -60,4 +73,14 @@ func (s *Service) matchEvent(evType events.Type, m domain.Match, payload map[str
 		StateVersion: m.StateVersion,
 		OccurredAt:   s.now(),
 	}
+}
+
+// noopTxManager ejecuta el cuerpo directamente, sin transaccion.
+//
+// Se usa solo cuando el caso de uso se monta sin gestor de transacciones
+// (tests). En produccion siempre se inyecta el TxManager de Postgres.
+type noopTxManager struct{}
+
+func (noopTxManager) WithinTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return fn(ctx)
 }

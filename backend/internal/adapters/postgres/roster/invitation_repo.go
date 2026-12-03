@@ -32,7 +32,7 @@ func (r *InvitationRepo) Create(ctx context.Context, inv domain.Invitation) (dom
 		inv.ID, inv.TournamentID, inv.Token, inv.Urbanization, string(inv.Status), inv.CreatedAtUTC,
 	).Scan(&out.ID, &out.TournamentID, &out.Token, &out.Urbanization, &out.Status, &out.RedeemedAtUTC, &out.CreatedAtUTC)
 	if err != nil {
-		if translated := translateInvitationInsertError(err); translated != err {
+		if translated, ok := translateInvitationInsertError(err); ok {
 			return domain.Invitation{}, translated
 		}
 		return domain.Invitation{}, wrapDB("insert invitation", err)

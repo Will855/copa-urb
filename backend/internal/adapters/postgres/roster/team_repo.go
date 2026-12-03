@@ -91,7 +91,7 @@ func (r *TeamRepo) InsertTeam(ctx context.Context, team domain.Team) (domain.Tea
 		&out.ColorHex, &out.CaptainName, &out.AccessCode, &out.CaptainPINHash,
 		&out.CreatedAtUTC, &out.UpdatedAtUTC)
 	if err != nil {
-		if translated := translateTeamInsertError(err, team.Name); translated != err {
+		if translated, ok := translateTeamInsertError(err, team.Name); ok {
 			return domain.Team{}, translated
 		}
 		return domain.Team{}, wrapDB("insert team", err)

@@ -93,11 +93,11 @@ type MatchEvent struct {
 	ElapsedMSInPeriod int64
 	Metadata          map[string]any
 
-	ClientMutationID  string
-	DeviceID          string
-	RecordedByUserID  string
-	OccurredAtUTC     time.Time
-	VoidedAtUTC       *time.Time
+	ClientMutationID string
+	DeviceID         string
+	RecordedByUserID string
+	OccurredAtUTC    time.Time
+	VoidedAtUTC      *time.Time
 }
 
 // IsVoided indica si el evento fue anulado logicamente.

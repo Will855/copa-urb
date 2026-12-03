@@ -20,9 +20,9 @@ type RedeemInput struct {
 
 // RedeemOutput es el resultado del canje atomico.
 type RedeemOutput struct {
-	Team        domain.Team
-	Captain     domain.Player
-	AccessCode  string
+	Team         domain.Team
+	Captain      domain.Player
+	AccessCode   string
 	TournamentID string
 }
 

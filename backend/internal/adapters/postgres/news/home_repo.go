@@ -53,8 +53,8 @@ func (r *HomeRepository) LiveMatches(ctx context.Context, limit int) ([]public.L
 	out := make([]public.LiveMatch, 0, limit)
 	for rows.Next() {
 		var (
-			m           public.LiveMatch
-			startedAt   *time.Time
+			m         public.LiveMatch
+			startedAt *time.Time
 		)
 		err := rows.Scan(
 			&m.MatchID, &m.TournamentID, &m.TournamentSlug, &m.TournamentName, &m.HalfDurationMinutes,

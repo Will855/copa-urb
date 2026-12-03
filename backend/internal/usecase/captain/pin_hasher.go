@@ -35,8 +35,9 @@ var defaultArgon2Params = argon2Params{
 
 // Argon2Hasher implementa ports.PasswordHasher para el PIN del capitan.
 //
-// Se ofrece como implementacion por defecto del modulo roster; el modulo
-// `auth` puede usar la suya para usuarios. Ambas usan Argon2id.
+// Es la implementacion por defecto del modulo roster (Argon2id). Si el
+// modulo `auth` expone su propio ports.PasswordHasher, puede inyectarse en
+// su lugar: el caso de uso solo depende del puerto.
 type Argon2Hasher struct {
 	params argon2Params
 }

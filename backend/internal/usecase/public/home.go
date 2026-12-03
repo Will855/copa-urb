@@ -21,9 +21,9 @@ const (
 
 // Limites de cada seccion del agregado.
 const (
-	LiveMatchLimit    = 10
+	LiveMatchLimit        = 10
 	ActiveTournamentLimit = 6
-	LatestNewsLimit   = 8
+	LatestNewsLimit       = 8
 )
 
 // TournamentView es la vista compacta de un torneo para la portada.
@@ -45,6 +45,7 @@ type ClockView struct {
 	IsRunning bool   `json:"isRunning"`
 	ElapsedMS int64  `json:"elapsedMs"`
 	Display   string `json:"display"`
+	Minute    int    `json:"minute"`
 }
 
 // MatchView es la vista de un partido en vivo para la portada.
@@ -78,10 +79,10 @@ type NewsView struct {
 // Refleja el wireframe "Portal Home" (docs/03 §8.1): partidos en vivo,
 // torneos activos/proximos y ultimas noticias.
 type Home struct {
-	LiveMatches   []MatchView     `json:"liveMatches"`
-	Tournaments   []TournamentView `json:"tournaments"`
-	News          []NewsView      `json:"news"`
-	GeneratedAtUTC time.Time      `json:"generatedAtUtc"`
+	LiveMatches    []MatchView      `json:"liveMatches"`
+	Tournaments    []TournamentView `json:"tournaments"`
+	News           []NewsView       `json:"news"`
+	GeneratedAtUTC time.Time        `json:"generatedAtUtc"`
 }
 
 // Service orquesta el agregado de portada y la hora del servidor.

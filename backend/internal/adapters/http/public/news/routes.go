@@ -1,8 +1,6 @@
 package news
 
 import (
-	"net/http"
-
 	"github.com/go-chi/chi/v5"
 
 	"github.com/copaurb/futsalpro/backend/internal/adapters/http/middleware"
@@ -62,6 +60,3 @@ func RegisterAdminRoutes(r chi.Router, h *Handler) {
 // compile-time check: la firma de RegisterRoutes es la que espera la
 // integracion (chi.Router, *Handler).
 var _ func(chi.Router, *Handler) = RegisterRoutes
-
-// silence unused import si http no se usa mas adelante.
-var _ = http.StatusOK

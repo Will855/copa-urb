@@ -57,10 +57,15 @@ func (s *Service) CreateMatch(ctx context.Context, cmd CreateMatchCommand) (doma
 	}
 
 	now := s.now()
+	scheduledAt := cmd.ScheduledAtUTC.UTC()
+	if scheduledAt.IsZero() {
+		// Sin fecha indicada el partido se agenda para el instante actual.
+		scheduledAt = now
+	}
 	m := domain.Match{
 		TournamentID:       cmd.TournamentID,
 		Phase:              phase,
-		ScheduledAtUTC:     cmd.ScheduledAtUTC.UTC(),
+		ScheduledAtUTC:     scheduledAt,
 		Status:             domain.StatusScheduled,
 		HomeTeamID:         cmd.HomeTeamID,
 		AwayTeamID:         cmd.AwayTeamID,
