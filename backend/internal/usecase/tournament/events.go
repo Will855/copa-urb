@@ -10,7 +10,7 @@ import (
 // publishUpdated publica TOURNAMENT_UPDATED cuando cambia la configuracion.
 //
 // Otros modulos (standings, home) se suscriben a este evento para invalidar
-// sus caches y refrescar la configuracion quepublished por el WS.
+// sus caches y refrescar la configuracion que se publica por el WS.
 //
 // Si no hay publisher configurado (integracion parcial o tests) el evento
 // se ignora: publicar nunca debe romper la operacion de negocio.

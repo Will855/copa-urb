@@ -101,7 +101,8 @@ func (p ConfigPatch) apply(t *domain.Tournament) bool {
 		applied = true
 	}
 	if p.Tiebreakers != nil {
-		t.Tiebreakers = *p.Tiebreakers
+		// Se copia para que la entidad no comparta memoria con el DTO.
+		t.Tiebreakers = append([]string(nil), (*p.Tiebreakers)...)
 		applied = true
 	}
 	if p.Status != nil {

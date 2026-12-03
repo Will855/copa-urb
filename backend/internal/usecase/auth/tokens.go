@@ -240,9 +240,9 @@ func HashRefreshToken(token string) string {
 func claimsToMap(c domainauth.Claims) jwt.MapClaims {
 	m := jwt.MapClaims{
 		"role": string(c.Role),
-		"exp": c.ExpiresAt,
-		"iat": c.IssuedAt,
-		"jti": c.JTI,
+		"exp":  c.ExpiresAt,
+		"iat":  c.IssuedAt,
+		"jti":  c.JTI,
 	}
 	if c.Subject != "" {
 		m["sub"] = c.Subject

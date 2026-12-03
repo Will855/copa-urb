@@ -37,8 +37,8 @@ type Repository interface {
 	Update(ctx context.Context, t *domain.Tournament) (*domain.Tournament, error)
 	// List devuelve los torneos que encajan en el filtro.
 	List(ctx context.Context, f ListFilter) ([]domain.Tournament, error)
-	// ListActive devuelve los torneos vigentes (DRAFT/OPEN/IN_PROGRESS),
-	// ordenados por fecha de registro. La usa el agregado de portada.
+	// ListActive devuelve los torneos vigentes (OPEN/IN_PROGRESS), ordenados
+	// por fecha de cierre de inscripcion. La usa el agregado de portada.
 	ListActive(ctx context.Context, limit int) ([]domain.Tournament, error)
 	// SlugExists indica si ya hay un torneo con ese slug.
 	SlugExists(ctx context.Context, slug string) (bool, error)

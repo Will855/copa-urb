@@ -49,7 +49,13 @@ func (r *fakeRepo) withUser(u domainauth.User) *fakeRepo {
 // withTeam registra un equipo con su codigo de acceso.
 func (r *fakeRepo) withTeam(c domainauth.CaptainCredential) *fakeRepo {
 	r.teamsByCode[c.AccessCode] = c
-	r.teamsByToken[c.TeamID] = c
+	return r
+}
+
+// withTeamByInvitationToken registra un equipo indexado por el token de
+// invitacion con el que se registro.
+func (r *fakeRepo) withTeamByInvitationToken(token string, c domainauth.CaptainCredential) *fakeRepo {
+	r.teamsByToken[token] = c
 	return r
 }
 

@@ -27,10 +27,10 @@ type Claims struct {
 //     lectura, no se emite token para el);
 //   - un CAPTAIN va estrictamente atado a su team_id y tournament_id, para
 //     que no pueda operar fuera de su equipo. El capitan no tiene usuario
-//   en la tabla `users`, asi que su identidad es el propio team_id y el
-//   claim `sub` va vacio;
+//     en la tabla `users`, asi que su identidad es el propio team_id y el
+//     claim `sub` va vacio;
 //   - el resto de roles (ADMIN, REFEREE) exigen `sub` con el id del
-//   usuario de staff.
+//     usuario de staff.
 func (c Claims) Validate() error {
 	if !c.Role.Valid() {
 		return ErrTokenInvalid()

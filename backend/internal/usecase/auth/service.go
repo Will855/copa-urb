@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
 	"github.com/copaurb/futsalpro/backend/internal/shared/ports"
 )
 
@@ -18,23 +17,23 @@ type Service struct {
 	repo   Repository
 	hasher ports.PasswordHasher
 	txm    ports.TxManager
-	clock  clock.Clock
 }
 
 // NewService construye el servicio de autenticacion.
+//
+// txm puede ser nil en los tests: en ese caso la renovacion de sesion no
+// se ejecuta dentro de una transaccion.
 func NewService(
 	repo Repository,
 	hasher ports.PasswordHasher,
 	tokens *TokenService,
 	txm ports.TxManager,
-	clk clock.Clock,
 ) *Service {
 	return &Service{
 		TokenService: tokens,
 		repo:         repo,
 		hasher:       hasher,
 		txm:          txm,
-		clock:        clk,
 	}
 }
 

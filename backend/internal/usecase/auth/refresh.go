@@ -9,7 +9,7 @@ import (
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 )
 
-// RefreshInput es el refresh token presented por el cliente.
+// RefreshInput es el refresh token presentado por el cliente.
 type RefreshInput struct {
 	RefreshToken string
 }
@@ -27,6 +27,9 @@ type RefreshOutput struct {
 // El token viejo se revoca en el momento de canjearlo y se emite uno nuevo:
 // si un refresh token se filtra, solo sirve una vez y el robo es detectable
 // (el segundo canje falla con "revocado").
+//
+// La revocacion y la emision ocurren dentro de una transaccion: o se
+// revocan y emiten los dos, o no se toca nada.
 func (s *Service) Refresh(ctx context.Context, in RefreshInput) (RefreshOutput, error) {
 	if strings.TrimSpace(in.RefreshToken) == "" {
 		return RefreshOutput{}, contract.Validation("el refresh token es obligatorio", map[string]any{
@@ -34,7 +37,25 @@ func (s *Service) Refresh(ctx context.Context, in RefreshInput) (RefreshOutput, 
 		})
 	}
 
-	userID, err := s.TokenService.ConsumeRefreshToken(ctx, in.RefreshToken)
+	if s.txm == nil {
+		return s.refresh(ctx, in.RefreshToken)
+	}
+
+	var out RefreshOutput
+	err := s.txm.WithinTx(ctx, func(ctx context.Context) error {
+		var err error
+		out, err = s.refresh(ctx, in.RefreshToken)
+		return err
+	})
+	if err != nil {
+		return RefreshOutput{}, err
+	}
+	return out, nil
+}
+
+// refresh ejecuta la rotacion: consume el token viejo y emite el nuevo.
+func (s *Service) refresh(ctx context.Context, refreshToken string) (RefreshOutput, error) {
+	userID, err := s.TokenService.ConsumeRefreshToken(ctx, refreshToken)
 	if err != nil {
 		return RefreshOutput{}, err
 	}
