@@ -6,10 +6,12 @@ import (
 
 	"github.com/copaurb/futsalpro/backend/internal/adapters/bridge"
 	fixturehttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/admin/fixture"
+	rosteradminhttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/admin/roster"
 	tournamenthttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/admin/tournament"
 	authhttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/auth"
 	captainhttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/captain"
 	mesahttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/mesa"
+	fixturepubhttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/public/fixture"
 	newshttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/public/news"
 	standingshttp "github.com/copaurb/futsalpro/backend/internal/adapters/http/public/standings"
 	"github.com/copaurb/futsalpro/backend/internal/adapters/postgres"
@@ -33,6 +35,7 @@ import (
 	"github.com/copaurb/futsalpro/backend/internal/usecase/mesa"
 	"github.com/copaurb/futsalpro/backend/internal/usecase/news"
 	"github.com/copaurb/futsalpro/backend/internal/usecase/public"
+	rosteruc "github.com/copaurb/futsalpro/backend/internal/usecase/roster"
 	"github.com/copaurb/futsalpro/backend/internal/usecase/standings"
 	"github.com/copaurb/futsalpro/backend/internal/usecase/tournament"
 )
@@ -54,6 +57,10 @@ type Deps struct {
 	Fixture    *fixturehttp.Handler
 	News       *newshttp.Handler
 	Standings  *standingshttp.Handler
+	// RosterAdmin es la administracion de invitaciones (rol ADMIN).
+	RosterAdmin *rosteradminhttp.Handler
+	// PublicFixture es el calendario publico de partidos (sin auth).
+	PublicFixture *fixturepubhttp.Handler
 }
 
 // buildDeps construye la infraestructura y cablea los casos de uso.
@@ -151,6 +158,16 @@ func buildDeps(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Deps
 	publicSvc := public.NewService(newspg.NewHomeRepository(txm), infra.Cache, clk)
 	publicSvc.SubscribeCacheInvalidation(bus)
 
+	// --- roster (invitaciones) --------------------------------------------
+	// El limite de invitaciones activas lo aporta el modulo tournament a
+	// traves del puerto TournamentCapacityProvider del propio caso de uso.
+	rosterSvc := rosteruc.NewService(
+		rosterpg.NewInvitationRepo(txm),
+		rosterpg.NewTournamentCapacity(txm),
+		ids,
+		clk,
+	)
+
 	log.Info("deps_built", "topics", 4, "modules", 7)
 
 	return &Deps{
@@ -181,6 +198,14 @@ func buildDeps(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Deps
 			Public: publicSvc,
 		}),
 		Standings: standingshttp.NewHandler(standingshttp.Deps{Service: standingsSvc}),
+		RosterAdmin: rosteradminhttp.NewHandler(rosteradminhttp.Deps{
+			Service: rosterSvc,
+		}),
+		PublicFixture: fixturepubhttp.NewHandler(fixturepubhttp.Deps{
+			Matches:     fixtureSvc,
+			Tournaments: tournamentSvc,
+			Teams:       standingsSvc,
+		}),
 	}, nil
 }
 

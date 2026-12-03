@@ -9,6 +9,7 @@ import (
 
 	"github.com/copaurb/futsalpro/backend/internal/adapters/postgres"
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -32,6 +33,9 @@ func (r *Repo) Querier(ctx context.Context) postgres.DBTX {
 
 // translateError convierte errores de PostgreSQL en errores de contrato.
 //
+//   - pgx.ErrNoRows -> NOT_FOUND (un partido inexistente debe ser 404, no 500)
+//   - 22P02 (invalid text representation) -> VALIDATION: un id mal formado
+//     es un error del cliente, no un fallo del servidor
 //   - 23505 (unique violation) -> CONFLICT
 //   - 23503 (foreign key violation) -> VALIDATION (el equipo no pertenece
 //     al torneo: es la FK compuesta (team_id, tournament_id))
@@ -40,9 +44,20 @@ func translateError(err error) error {
 	if err == nil {
 		return nil
 	}
+	// Va primero: un SELECT que no encuentra filas no es un fallo del
+	// servidor, y sin este caso el cliente recibe 500 en vez de 404.
+	if errors.Is(err, pgx.ErrNoRows) {
+		return contract.NotFound("el partido solicitado no existe")
+	}
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
+		case "22P02":
+			// Postgres no puede convertir el valor a uuid: el id que envio
+			// el cliente no tiene el formato correcto.
+			return contract.Validation("el identificador no tiene un formato valido", map[string]any{
+				"detail": pgErr.Message,
+			})
 		case "23505":
 			return contract.Conflict("ya existe un registro con esos datos")
 		case "23503":
