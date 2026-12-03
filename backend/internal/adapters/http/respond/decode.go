@@ -43,7 +43,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 }
 
 // DecodeStrictJSON es como DecodeJSON pero rechaza campos desconocidos,
-//useful para detectar typos del cliente.
+// util para detectar typos del cliente.
 func DecodeStrictJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	r.Body = http.MaxBytesReader(w, r.Body, MaxPayloadBytes)
 

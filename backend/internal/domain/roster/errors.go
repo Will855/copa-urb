@@ -15,6 +15,10 @@ var ErrTokenCollision = errors.New("roster: el token de invitacion ya existe")
 // existe en el torneo. El canje lo reintenta con otro codigo.
 var ErrAccessCodeCollision = errors.New("roster: el codigo de acceso ya existe")
 
+// ErrNotFound marca que un recurso de roster (equipo, jugador, invitacion)
+// no existe. El adaptador lo envuelve en un contract.NotFound.
+var ErrNotFound = errors.New("roster: recurso no encontrado")
+
 // ErrInvalidToken indica que el token no cumple el formato INV-<SLUG>-<RAND>.
 func ErrInvalidToken(token string) *contract.AppError {
 	return contract.Validation("el token de invitacion no tiene un formato valido", map[string]any{

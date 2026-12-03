@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/copaurb/futsalpro/backend/internal/platform/logger"
+	"github.com/google/uuid"
 )
 
 type requestIDKey struct{}

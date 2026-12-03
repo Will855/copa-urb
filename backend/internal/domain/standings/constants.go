@@ -46,7 +46,7 @@ const (
 
 // Tipos de premio del cuadro de honor.
 const (
-	AwardPichichi         = "PICHICHI"
+	AwardPichichi          = "PICHICHI"
 	AwardVallaMenosVencida = "VALLA_MENOS_VENCIDA"
-	AwardMVPTorneo        = "MVP_TORNEO"
+	AwardMVPTorneo         = "MVP_TORNEO"
 )

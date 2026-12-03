@@ -7,6 +7,7 @@ import (
 
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
 	"github.com/copaurb/futsalpro/backend/internal/platform/idgen"
+	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 	"github.com/copaurb/futsalpro/backend/internal/shared/ports"
 )
@@ -64,7 +65,7 @@ func (s *Service) checkDeadline(ctx context.Context, tournamentID string) error 
 		return err
 	}
 	if s.clock.NowUTC().After(rules.RegistrationDeadlineUTC) {
-		return errRegistrationClosed()
+		return domain.ErrRegistrationClosed()
 	}
 	return nil
 }

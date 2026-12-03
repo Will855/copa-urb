@@ -40,6 +40,21 @@ const (
 	MaxSlugLength = 64
 )
 
+// Valores por defecto de las reglas.
+//
+// Coinciden con los DEFAULT del esquema: el administrador ve un torneo con
+// una configuracion razonable y la ajusta desde el panel.
+const (
+	MaxTeamsDefault              = 8
+	MinPlayersDefault            = 5
+	MaxPlayersDefault            = 12
+	HalfDurationDefault          = 15
+	TimeoutsPerHalfDefault       = 1
+	AccumulatedFoulsLimitDefault = 5
+	YellowCardsSuspensionDefault = 2
+	RedCardPenaltyMinutesDefault = 2
+)
+
 // slugPattern admite minusculas, digitos y guiones simples: el slug viaja en
 // URLs publicas, asi que debe ser estable y legible.
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)

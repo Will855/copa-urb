@@ -26,6 +26,14 @@ func Created(w http.ResponseWriter, r *http.Request, data any) {
 	write(w, http.StatusCreated, contract.Envelope{Data: data})
 }
 
+// Status escribe una respuesta de exito con un status HTTP arbitrario.
+//
+// Se usa cuando el status no es 200/201/204 pero la respuesta sigue siendo
+// un envelope de exito (p. ej. 503 en /readyz con el detalle de checks).
+func Status(w http.ResponseWriter, r *http.Request, status int, data any) {
+	write(w, status, contract.Envelope{Data: data})
+}
+
 // NoContent escribe una respuesta 204 sin cuerpo.
 func NoContent(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)

@@ -108,6 +108,16 @@ func TiebreakerOrder(values []string) []Tiebreaker {
 	return out
 }
 
+// DefaultTiebreakersAsStrings devuelve el orden de desempate por defecto como
+// strings, listo para persistir en la columna TEXT[].
+func DefaultTiebreakersAsStrings() []string {
+	out := make([]string, 0, len(catalogTiebreakers))
+	for _, tb := range catalogTiebreakers {
+		out = append(out, string(tb))
+	}
+	return out
+}
+
 // tiebreakerNames expone el catalogo como strings para los mensajes de error.
 func tiebreakerNames() []string {
 	out := make([]string, 0, len(catalogTiebreakers))
