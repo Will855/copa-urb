@@ -4,8 +4,8 @@ import (
 	"time"
 
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/tournament"
-	uc "github.com/copaurb/futsalpro/backend/internal/usecase/tournament"
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
+	uc "github.com/copaurb/futsalpro/backend/internal/usecase/tournament"
 )
 
 // toCreateInput traduce el DTO de alta al caso de uso.
@@ -59,17 +59,17 @@ func toCreateInput(req CreateTournamentRequest) (uc.CreateInput, error) {
 // La traduccion no decide nada: el caso de uso revisa las reglas.
 func toConfigPatch(req UpdateConfigRequest) (uc.ConfigPatch, error) {
 	patch := uc.ConfigPatch{
-		Slug:                    req.Slug,
-		Name:                    req.Name,
-		MaxTeams:                req.MaxTeams,
-		MinPlayers:              req.MinPlayers,
-		MaxPlayers:              req.MaxPlayers,
-		HalfDurationMinutes:     req.HalfDurationMinutes,
-		TimeoutsPerHalf:         req.TimeoutsPerHalf,
-		AccumulatedFoulsLimit:   req.AccumulatedFoulsLimit,
-		YellowCardsSuspension:   req.YellowCardsSuspension,
-		RedCardPenaltyMinutes:   req.RedCardPenaltyMinutes,
-		Tiebreakers:             req.Tiebreakers,
+		Slug:                  req.Slug,
+		Name:                  req.Name,
+		MaxTeams:              req.MaxTeams,
+		MinPlayers:            req.MinPlayers,
+		MaxPlayers:            req.MaxPlayers,
+		HalfDurationMinutes:   req.HalfDurationMinutes,
+		TimeoutsPerHalf:       req.TimeoutsPerHalf,
+		AccumulatedFoulsLimit: req.AccumulatedFoulsLimit,
+		YellowCardsSuspension: req.YellowCardsSuspension,
+		RedCardPenaltyMinutes: req.RedCardPenaltyMinutes,
+		Tiebreakers:           req.Tiebreakers,
 	}
 
 	if req.Status != nil {

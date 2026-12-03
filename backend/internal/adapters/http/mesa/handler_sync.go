@@ -25,9 +25,9 @@ func (h *Handler) Sync(w http.ResponseWriter, r *http.Request) {
 		respond.Error(w, r, err)
 		return
 	}
-	device, err := deviceID(r)
-	if err != nil {
-		respond.Error(w, r, err)
+	device, verr := deviceID(r)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
 
@@ -43,16 +43,13 @@ func (h *Handler) Sync(w http.ResponseWriter, r *http.Request) {
 			respond.Error(w, r, err.WithDetails(map[string]any{"index": i}))
 			return
 		}
-		// El header X-Device-ID manda sobre el deviceId del cuerpo.
-		muDevice := device
-		if mu.DeviceID == "" {
-			mu.DeviceID = muDevice
-		}
+		// El header X-Device-ID manda sobre el deviceId del cuerpo: el lote
+		// entero proviene del dispositivo que esta sincronizando.
 		mutations = append(mutations, mesa.SyncMutation{
 			ClientMutationID:    mutation,
 			Kind:                match.CommandKind(strings.ToUpper(strings.TrimSpace(mu.Command))),
 			OperatorRole:        role,
-			DeviceID:            mu.DeviceID,
+			DeviceID:            device,
 			ClientOccurredAtMS:  mu.ClientOccurredAtMS,
 			LocalMatchElapsedMS: mu.LocalMatchElapsedMS,
 			TeamID:              mu.TeamID,

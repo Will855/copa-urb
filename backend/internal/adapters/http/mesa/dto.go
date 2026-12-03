@@ -35,11 +35,3 @@ type ClockCommandRequest struct {
 	// MVPPlayerID es el MVP del partido (comando FINISH).
 	MVPPlayerID string `json:"mvpPlayerId,omitempty"`
 }
-
-// operatorRoleOrDefault normaliza el rol recibido en la peticion.
-func operatorRoleOrDefault(value string) string {
-	if value == "" {
-		return "CLOCK"
-	}
-	return value
-}

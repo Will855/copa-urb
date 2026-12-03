@@ -16,43 +16,44 @@ import (
 //
 // Los metadatos se guardan como jsonb: son datos libres (por ejemplo, el
 // estado disciplinario) que el modulo de estadisticas puede leer.
-func (r *Repository) InsertEvent(ctx context.Context, ev match.MatchEvent) error {
+func (r *Repository) InsertEvent(ctx context.Context, ev match.MatchEvent) (match.MatchEvent, error) {
 	matchID, err := parseUUID(ev.MatchID)
 	if err != nil {
-		return err
+		return match.MatchEvent{}, err
 	}
 	tournamentID, err := parseUUID(ev.TournamentID)
 	if err != nil {
-		return err
+		return match.MatchEvent{}, err
 	}
 	teamID, err := nullableUUID(ev.TeamID)
 	if err != nil {
-		return wrapDB("team id invalido", err)
+		return match.MatchEvent{}, wrapDB("team id invalido", err)
 	}
 	playerID, err := nullableUUID(ev.PlayerID)
 	if err != nil {
-		return wrapDB("player id invalido", err)
+		return match.MatchEvent{}, wrapDB("player id invalido", err)
 	}
 	mutationID, err := nullableUUID(ev.ClientMutationID)
 	if err != nil {
-		return wrapDB("client mutation id invalido", err)
+		return match.MatchEvent{}, wrapDB("client mutation id invalido", err)
 	}
 	userID, err := nullableUUID(ev.RecordedByUserID)
 	if err != nil {
-		return wrapDB("recorded by user id invalido", err)
+		return match.MatchEvent{}, wrapDB("recorded by user id invalido", err)
 	}
 
 	metadata, err := marshalMetadata(ev.Metadata)
 	if err != nil {
-		return err
+		return match.MatchEvent{}, err
 	}
 
-	_, err = r.q(ctx).Exec(ctx, `
+	row := r.q(ctx).QueryRow(ctx, `
 		INSERT INTO match_events (
 			tournament_id, match_id, event_type, team_id, player_id,
 			period, match_minute, elapsed_ms_in_period, metadata,
 			client_mutation_id, recorded_by_user_id, device_id, occurred_at_utc
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		RETURNING id::text, occurred_at_utc`,
 		tournamentID,
 		matchID,
 		string(ev.Type),
@@ -71,11 +72,14 @@ func (r *Repository) InsertEvent(ctx context.Context, ev match.MatchEvent) error
 		// La violacion de unicidad del client_mutation_id significa que la
 		// mutacion ya se aplico: es idempotencia, no un error.
 		if isUniqueViolation(err) {
-			return nil
+			return ev, nil
 		}
-		return wrapDB("no se pudo insertar el evento", err)
+		return match.MatchEvent{}, wrapDB("no se pudo insertar el evento", err)
 	}
-	return nil
+	if err := row.Scan(&ev.ID, &ev.OccurredAtUTC); err != nil {
+		return match.MatchEvent{}, wrapDB("no se pudo leer el evento insertado", err)
+	}
+	return ev, nil
 }
 
 // EventByID lee un evento del acta.

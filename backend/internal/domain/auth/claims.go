@@ -22,23 +22,29 @@ type Claims struct {
 // Validate comprueba la coherencia interna de los claims.
 //
 // Reglas:
-//   - el sujeto (sub) es obligatorio;
 //   - el rol debe ser un rol conocido del sistema;
 //   - PUBLIC no puede tener session propia (es acceso anonimo de solo
 //     lectura, no se emite token para el);
 //   - un CAPTAIN va estrictamente atado a su team_id y tournament_id, para
-//     que no pueda operar fuera de su equipo.
+//     que no pueda operar fuera de su equipo. El capitan no tiene usuario
+//   en la tabla `users`, asi que su identidad es el propio team_id y el
+//   claim `sub` va vacio;
+//   - el resto de roles (ADMIN, REFEREE) exigen `sub` con el id del
+//   usuario de staff.
 func (c Claims) Validate() error {
-	if c.Subject == "" {
-		return ErrTokenInvalid()
-	}
 	if !c.Role.Valid() {
 		return ErrTokenInvalid()
 	}
 	if c.Role == contract.RolePublic {
 		return ErrTokenInvalid()
 	}
-	if c.Role == contract.RoleCaptain && (c.TeamID == "" || c.TournamentID == "") {
+	if c.Role == contract.RoleCaptain {
+		if c.TeamID == "" || c.TournamentID == "" {
+			return ErrTokenInvalid()
+		}
+		return nil
+	}
+	if c.Subject == "" {
 		return ErrTokenInvalid()
 	}
 	return nil

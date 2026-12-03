@@ -56,11 +56,11 @@ type EventSnapshot struct {
 
 // CommandResponse es la respuesta de un comando de mesa.
 type CommandResponse struct {
-	Match      MatchSnapshot   `json:"match"`
-	Event      *EventSnapshot  `json:"event,omitempty"`
-	Applied    bool            `json:"applied"`
-	Duplicate  bool            `json:"duplicate,omitempty"`
-	StateVersion int64         `json:"stateVersion"`
+	Match        MatchSnapshot  `json:"match"`
+	Event        *EventSnapshot `json:"event,omitempty"`
+	Applied      bool           `json:"applied"`
+	Duplicate    bool           `json:"duplicate,omitempty"`
+	StateVersion int64          `json:"stateVersion"`
 }
 
 // ClaimResponse es la respuesta del reclamo de rol de mesa.

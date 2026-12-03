@@ -67,6 +67,12 @@ func (s *Service) withinTx(ctx context.Context, fn func(ctx context.Context) err
 // El dominio nunca llama time.Now(): el tiempo llega siempre por aqui.
 func (s *Service) now() time.Time { return s.clock.NowUTC() }
 
+// Now expone el instante actual del servidor para los adaptadores.
+//
+// Los clientes lo usan para calcular su desfase (clock skew) contra el reloj
+// autoritativo del partido.
+func (s *Service) Now() time.Time { return s.now() }
+
 // userID devuelve el usuario autenticado (puede estar vacio).
 func (s *Service) userID(ctx context.Context) string {
 	p, ok := ports.PrincipalFrom(ctx)

@@ -78,7 +78,7 @@ type UpdateConfigRequest struct {
 // ListTournamentsResponse es el cuerpo de GET /api/v1/admin/tournaments.
 type ListTournamentsResponse struct {
 	Items []TournamentResponse `json:"items"`
-	Total int                 `json:"total"`
+	Total int                  `json:"total"`
 }
 
 // toResponse mapea la entidad de dominio a su DTO publico.

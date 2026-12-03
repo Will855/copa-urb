@@ -45,9 +45,9 @@ func ErrorTransicionInvalida(from, to Status) *contract.AppError {
 // quedaria por debajo de la plantilla ya inscrita.
 func ErrorMaxPlayersInvalido(maxPlayers, currentPlayers int) *contract.AppError {
 	return contract.Validation("max_players no puede ser menor que los jugadores ya inscritos", map[string]any{
-		"field":           "maxPlayers",
-		"maxPlayers":      maxPlayers,
-		"currentPlayers":  currentPlayers,
+		"field":          "maxPlayers",
+		"maxPlayers":     maxPlayers,
+		"currentPlayers": currentPlayers,
 	})
 }
 

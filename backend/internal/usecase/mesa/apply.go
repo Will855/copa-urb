@@ -21,6 +21,11 @@ func (s *Service) applyCommand(ctx context.Context, cmd Command) (*CommandResult
 	if res.Rejection != nil {
 		return res, res.Rejection
 	}
+	// El lote de /sync distingue el rechazo; un comando directo lo informa
+	// como error al operador.
+	if res.MutationStatus == MutationRejectedMatchFinished {
+		return res, match.ErrMatchFinished
+	}
 	return res, nil
 }
 
@@ -119,10 +124,11 @@ func (s *Service) applyInTx(ctx context.Context, cmd Command) (*CommandResult, e
 		ev.DeviceID = cmd.DeviceID
 		ev.RecordedByUserID = s.userID(ctx)
 		ev.OccurredAtUTC = now
-		if err := s.repo.InsertEvent(ctx, ev); err != nil {
+		saved, err := s.repo.InsertEvent(ctx, ev)
+		if err != nil {
 			return nil, err
 		}
-		res.Event = &ev
+		res.Event = &saved
 	}
 	applied := MutationRecord{
 		ClientMutationID:   cmd.ClientMutationID,

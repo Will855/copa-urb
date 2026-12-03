@@ -157,6 +157,8 @@ func (s *Service) applyUndo(ctx context.Context, m *match.Match, cmd Command, no
 	if err := s.repo.VoidEvent(ctx, ev.ID, s.userID(ctx), now); err != nil {
 		return nil, err
 	}
+	voidedAt := now.UTC()
+	ev.VoidedAtUTC = &voidedAt
 	res := &CommandResult{Match: m, Event: ev}
 	res.Publications = append(res.Publications, publication{
 		Type: events.TypeMatchEventVoided,
@@ -227,6 +229,13 @@ func (s *Service) attachDiscipline(ctx context.Context, m *match.Match, ev *matc
 	if err != nil {
 		return
 	}
+	// La tarjeta que se esta registrando todavia no esta en el acta.
+	switch ev.Type {
+	case match.EventYellow:
+		yellows++
+	case match.EventRed:
+		reds++
+	}
 	ev.Metadata["yellowCards"] = yellows
 	ev.Metadata["redCards"] = reds
 	ev.Metadata["suspended"] = reds > 0 || (rules.YellowCardsSuspension > 0 && yellows > 0 && yellows%rules.YellowCardsSuspension == 0)
@@ -243,7 +252,10 @@ func (s *Service) elapsedFor(m *match.Match, cmd Command, now time.Time) int64 {
 	if cmd.LocalMatchElapsedMS > 0 {
 		return cmd.LocalMatchElapsedMS
 	}
-	return m.Clock.ElapsedMS(now)
+	if elapsed := m.Clock.ElapsedMS(now); elapsed > 0 {
+		return elapsed
+	}
+	return 0
 }
 
 // eventTypeOf traduce el comando a tipo de evento de acta.

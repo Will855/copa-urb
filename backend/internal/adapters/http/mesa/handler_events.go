@@ -24,19 +24,19 @@ func (h *Handler) AddEvent(w http.ResponseWriter, r *http.Request) {
 		respond.Error(w, r, err)
 		return
 	}
-	device, err := deviceID(r)
-	if err != nil {
-		respond.Error(w, r, err)
+	device, verr := deviceID(r)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
-	mutation, err := mutationID(req.ClientMutationID)
-	if err != nil {
-		respond.Error(w, r, err)
+	mutation, verr := mutationID(req.ClientMutationID)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
-	role, err := operatorRole(req.OperatorRole)
-	if err != nil {
-		respond.Error(w, r, err)
+	role, verr := operatorRole(req.OperatorRole)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
 
@@ -74,30 +74,30 @@ func (h *Handler) UndoEvent(w http.ResponseWriter, r *http.Request) {
 		respond.Error(w, r, err)
 		return
 	}
-	device, err := deviceID(r)
-	if err != nil {
-		respond.Error(w, r, err)
+	device, verr := deviceID(r)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
-	mutation, err := mutationID(req.ClientMutationID)
-	if err != nil {
-		respond.Error(w, r, err)
+	mutation, verr := mutationID(req.ClientMutationID)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
-	role, err := operatorRole(req.OperatorRole)
-	if err != nil {
-		respond.Error(w, r, err)
+	role, verr := operatorRole(req.OperatorRole)
+	if verr != nil {
+		respond.Error(w, r, verr)
 		return
 	}
 
 	cmd := mesa.Command{
-		MatchID:          matchID,
-		Kind:             match.CommandUndo,
-		ClientMutationID: mutation,
-		DeviceID:         device,
-		OperatorRole:     role,
+		MatchID:            matchID,
+		Kind:               match.CommandUndo,
+		ClientMutationID:   mutation,
+		DeviceID:           device,
+		OperatorRole:       role,
 		ClientOccurredAtMS: req.ClientOccurredAtMS,
-		EventID:          eventID,
+		EventID:            eventID,
 	}
 
 	ctx := ports.WithIdentity(r.Context(), contract.Identity{DeviceID: device, OperatorRole: role})

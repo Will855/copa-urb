@@ -12,10 +12,10 @@ import (
 type Tiebreaker string
 
 const (
-	TiebreakerGoalDiff    Tiebreaker = "GOAL_DIFF"
-	TiebreakerGoalsFor    Tiebreaker = "GOALS_FOR"
-	TiebreakerHeadToHead  Tiebreaker = "HEAD_TO_HEAD"
-	TiebreakerFairPlay    Tiebreaker = "FAIR_PLAY"
+	TiebreakerGoalDiff   Tiebreaker = "GOAL_DIFF"
+	TiebreakerGoalsFor   Tiebreaker = "GOALS_FOR"
+	TiebreakerHeadToHead Tiebreaker = "HEAD_TO_HEAD"
+	TiebreakerFairPlay   Tiebreaker = "FAIR_PLAY"
 )
 
 // catalogTiebreakers es el conjunto permitido, en orden canonico de

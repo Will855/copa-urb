@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
-	"github.com/copaurb/futsalpro/backend/internal/platform/idgen"
 	"github.com/copaurb/futsalpro/backend/internal/shared/ports"
 )
 
@@ -17,7 +16,6 @@ type Service struct {
 	roster    RosterCounter
 	publisher ports.EventPublisher
 	clock     clock.Clock
-	ids       idgen.Generator
 }
 
 // Deps son las dependencias del Service.
@@ -32,8 +30,6 @@ type Deps struct {
 	Publisher ports.EventPublisher
 	// Clock es el reloj autoritativo (nunca time.Now() en el nucleo).
 	Clock clock.Clock
-	// IDs genera identificadores de torneo.
-	IDs idgen.Generator
 }
 
 // New crea el servicio del modulo.
@@ -43,13 +39,9 @@ func New(deps Deps) *Service {
 		roster:    deps.Roster,
 		publisher: deps.Publisher,
 		clock:     deps.Clock,
-		ids:       deps.IDs,
 	}
 	if s.clock == nil {
 		s.clock = clock.New()
-	}
-	if s.ids == nil {
-		s.ids = idgen.New()
 	}
 	return s
 }

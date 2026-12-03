@@ -49,8 +49,9 @@ type Repository interface {
 	SaveMatch(ctx context.Context, m *match.Match) error
 	// ClaimRole registra el dispositivo que reclama un rol de mesa.
 	ClaimRole(ctx context.Context, matchID string, role contract.OperatorRole, deviceID string, now time.Time) (*match.Match, error)
-	// InsertEvent inserta un evento del acta.
-	InsertEvent(ctx context.Context, ev match.MatchEvent) error
+	// InsertEvent inserta un evento del acta y devuelve el evento persistido
+	// (con el id generado por la base de datos).
+	InsertEvent(ctx context.Context, ev match.MatchEvent) (match.MatchEvent, error)
 	// EventByID lee un evento del acta.
 	EventByID(ctx context.Context, eventID string) (*match.MatchEvent, error)
 	// VoidEvent anula logicamente un evento (voided_at_utc).

@@ -6,6 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/copaurb/futsalpro/backend/internal/adapters/http/respond"
+	"github.com/copaurb/futsalpro/backend/internal/shared/ports"
 	uc "github.com/copaurb/futsalpro/backend/internal/usecase/tournament"
 )
 
@@ -14,17 +15,21 @@ import (
 // No contiene logica de negocio: traduce HTTP <-> caso de uso.
 type Handler struct {
 	service *uc.Service
+	tokens  ports.TokenService
 }
 
 // Deps son las dependencias del handler.
 type Deps struct {
 	// Service orquesta los casos de uso del modulo.
 	Service *uc.Service
+	// Tokens verifica el access token. Si es nil se asume que el
+	// middleware de autenticacion ya se aplico en el router padre.
+	Tokens ports.TokenService
 }
 
 // NewHandler crea el handler de administracion de torneos.
 func NewHandler(deps Deps) *Handler {
-	return &Handler{service: deps.Service}
+	return &Handler{service: deps.Service, tokens: deps.Tokens}
 }
 
 // Create responde a POST /api/v1/admin/tournaments.

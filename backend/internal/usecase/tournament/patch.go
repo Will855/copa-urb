@@ -104,6 +104,10 @@ func (p ConfigPatch) apply(t *domain.Tournament) bool {
 		t.Tiebreakers = *p.Tiebreakers
 		applied = true
 	}
+	if p.Status != nil {
+		t.Status = *p.Status
+		applied = true
+	}
 
 	return applied
 }
