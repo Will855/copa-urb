@@ -57,11 +57,11 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (LoginOutput, error)
 		UserID: user.ID,
 		Role:   user.Role,
 	}
-	accessToken, err := s.tokens.IssueAccessToken(ctx, principal)
+	accessToken, err := s.TokenService.IssueAccessToken(ctx, principal)
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("auth: no se pudo emitir el access token: %w", err)
 	}
-	refreshToken, err := s.tokens.IssueRefreshToken(ctx, user.ID)
+	refreshToken, err := s.TokenService.IssueRefreshToken(ctx, user.ID)
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("auth: no se pudo emitir el refresh token: %w", err)
 	}

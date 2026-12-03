@@ -35,13 +35,13 @@ const (
 
 // Event es el sobre que viaja por el bus y por el WS.
 type Event struct {
-	Type      Type           `json:"type"`
-	Topic     Topic          `json:"topic"`
-	TournamentID string      `json:"tournament_id,omitempty"`
-	MatchID   string         `json:"match_id,omitempty"`
-	Payload   map[string]any `json:"payload,omitempty"`
-	StateVersion int64       `json:"state_version,omitempty"`
-	OccurredAt time.Time     `json:"occurred_at"`
+	Type         Type           `json:"type"`
+	Topic        Topic          `json:"topic"`
+	TournamentID string         `json:"tournament_id,omitempty"`
+	MatchID      string         `json:"match_id,omitempty"`
+	Payload      map[string]any `json:"payload,omitempty"`
+	StateVersion int64          `json:"state_version,omitempty"`
+	OccurredAt   time.Time      `json:"occurred_at"`
 }
 
 // Publisher publica eventos al bus. Lo implementa el hub WS (con respaldo

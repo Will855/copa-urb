@@ -5,8 +5,8 @@ package contract
 //	exito:  { "data": {...}, "meta": {...} }
 //	error:  { "error": { "code": "...", "message": "...", "details": {...} } }
 type Envelope struct {
-	Data  any            `json:"data,omitempty"`
-	Meta  *Meta          `json:"meta,omitempty"`
+	Data  any           `json:"data,omitempty"`
+	Meta  *Meta         `json:"meta,omitempty"`
 	Error *ErrorPayload `json:"error,omitempty"`
 }
 
