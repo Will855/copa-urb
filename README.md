@@ -81,6 +81,7 @@ Copa_urb/
 │   ├── deploy/                  docker-compose.dev.yml + plantilla de entorno
 │   ├── scripts/                 check-structure.sh (regla anti-monolito)
 │   ├── docs/                    briefs por modulo y plan de integracion
+│   ├── Dockerfile               imagen de produccion de la API (seccion 8)
 │   └── Makefile
 ├── frontend/                    PWA en React 19 + Vite (TypeScript, Tailwind v4)
 │   ├── src/
@@ -88,7 +89,13 @@ Copa_urb/
 │   │   ├── features/            home, auth, public, players, captain, mesa, admin
 │   │   └── shared/              api, ws, offline, store, ui, utils
 │   ├── scripts/                 guiones de Playwright (mesa, offline, paginas)
-│   └── vite.config.ts           proxy de /api y /ws + configuracion de Workbox
+│   ├── vite.config.ts           proxy de /api y /ws + configuracion de Workbox
+│   ├── Dockerfile               imagen de produccion de la PWA (seccion 8)
+│   └── nginx.conf               SPA fallback + proxy de /api y /ws (seccion 8)
+├── scripts/
+│   └── deploy-instabox.sh       despliegue en un box de Instabox (seccion 8)
+├── docker-compose.prod.yml      stack completo de produccion (seccion 8)
+├── .env.example                 variables de produccion (seccion 8)
 ├── docs/                        arquitectura del sistema + landing estatico del torneo
 └── .github/workflows/ci.yml     integracion continua del backend
 ```
@@ -563,7 +570,120 @@ VITE_API_URL=http://192.168.0.60:8080
 
 ---
 
-## 8. Creditos y licencia
+## 8. Despliegue en contenedor
+
+El stack completo (Postgres, Redis, API y PWA) se levanta con un solo
+`docker compose` y se despliega en un box de Instabox con un script. No hace
+falta instalar Go ni Node en la maquina de destino: las imagenes se
+construyen dentro de Docker.
+
+### 8.1 Ficheros
+
+| Fichero | Que hace |
+| :--- | :--- |
+| `backend/Dockerfile` | Multi-stage: compila `api`, `migrate` y `seed` con `golang:1.26-alpine` (`CGO_ENABLED=0`) y los copia a un `alpine:3.21` con usuario no root, puerto 8080 y `HEALTHCHECK` contra `/healthz` |
+| `frontend/Dockerfile` | Multi-stage: `node:22-alpine` hace `npm ci` + `vite build` con `ARG VITE_API_URL`; `nginx:1.27-alpine` sirve `dist/` en el puerto 80 |
+| `frontend/nginx.conf` | Fallback a `index.html` (SPA), `Cache-Control: no-store` para los assets con hash, el service worker y el manifiesto, y proxy de `/api` y `/ws` hacia el contenedor `api` |
+| `docker-compose.prod.yml` | Los cinco servicios (`postgres`, `redis`, `migrate`, `api`, `web`), red y volumenes con nombre, `restart: unless-stopped` |
+| `.env.example` | Todas las variables de produccion, con un comentario de que es cada una |
+| `backend/.dockerignore`, `frontend/.dockerignore` | Excluyen `bin/`, `.git`, `node_modules`, `dist` y cualquier `.env*` del contexto de build |
+| `scripts/deploy-instabox.sh` | Despliegue reproducible en un box de Instabox |
+
+Las migraciones SQL van embebidas en el binario (`go:embed`), asi que la
+imagen no necesita montar `backend/migrations`.
+
+### 8.2 En local
+
+```bash
+cp .env.example .env          # y sustituye los marcadores <<CAMBIAR...>>
+docker compose -f docker-compose.prod.yml config            # valida el fichero
+docker compose -f docker-compose.prod.yml up -d --build     # construye y levanta
+```
+
+Puertos en el host: **8080** web, **8081** API, **5434** Postgres, **6380**
+Redis (los dos ultimos solo para depurar). Se pueden cambiar con `WEB_PORT`,
+`API_PORT`, `POSTGRES_PORT` y `REDIS_PORT` en el `.env`.
+
+Orden de arranque: `postgres` y `redis` (healthy) → `migrate` (aplica las
+migraciones y, si `SEED_DEMO_DATA=true`, siembra el torneo de ejemplo) → `api`
+(healthy) → `web`. El servicio `migrate` es de un solo uso (`restart: "no"`);
+si falla, la API no arranca y el error se ve en
+`docker compose -f docker-compose.prod.yml logs migrate`.
+
+`VITE_API_URL` se hornea en el bundle de la PWA durante el build, asi que
+**cambiar la URL publica obliga a reconstruir la imagen del web** (`up -d
+--build`), no basta con reiniciar el contenedor. El `.env` y el `.env.local`
+del frontend no entran en la imagen (`.dockerignore`): la URL sale siempre
+del `--build-arg`.
+
+### 8.3 En un box de Instabox
+
+```bash
+BOX=mi-box ./scripts/deploy-instabox.sh
+```
+
+El script (idempotente, se puede repetir) hace lo siguiente:
+
+1. `instabox push` del repositorio al box (solo ficheros versionados por git).
+2. `instabox port publish` del puerto del web y lectura de su URL publica.
+3. Genera el `.env` de produccion **en el box**: reutiliza los secretos que ya
+   hubiera y, si no existen, los genera alli mismo (contrasenas de Postgres y
+   Redis y un `JWT_SECRET` de 64 caracteres). Nunca imprime secretos.
+4. `instabox exec` con `docker compose -f docker-compose.prod.yml up -d --build`.
+5. Comprueba `/healthz`, `/readyz` y el web, y muestra las URLs.
+
+Por defecto la PWA y la API comparten origen: `VITE_API_URL` es la URL publica
+del web y nginx hace proxy de `/api` y `/ws` hacia la API, asi que basta con
+publicar un puerto. Para llamar a la API directamente desde el navegador:
+
+```bash
+PUBLISH_API=1 VITE_API_URL=https://8081-<id>.instabox.tech BOX=mi-box ./scripts/deploy-instabox.sh
+```
+
+Otras variables utiles del script: `REMOTE_DIR`, `WEB_PORT`, `API_PORT`,
+`SEED_DEMO_DATA`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`,
+`FORCE_ROTATE_SECRETS=1` (regenera los secretos) y `ALLOW_DIRTY=1`. La lista
+completa esta en la cabecera del propio script.
+
+### 8.4 Variables
+
+Todas estan documentadas en `.env.example`. Las que hay que tocar si o si:
+
+| Variable | Para que |
+| :--- | :--- |
+| `POSTGRES_PASSWORD` | Contrasena de Postgres (obligatoria; vacia = el contenedor no arranca) |
+| `DATABASE_URL` | Cadena de conexion de la API; debe apuntar a `postgres:5432` y llevar la misma contrasena |
+| `REDIS_PASSWORD` | Contrasena de Redis (obligatoria; la API la usa para conectar) |
+| `JWT_SECRET` | Firma HS256; obligatorio y de al menos 32 caracteres (`openssl rand -hex 32`) |
+| `CORS_ORIGINS` | Origenes permitidos, separados por comas (la URL publica del web) |
+| `PUBLIC_BASE_URL` | URL publica con la que se alcanzan los enlaces que genera la API |
+| `VITE_API_URL` | URL de la API que usa el navegador; se hornea en el bundle |
+| `SEED_DEMO_DATA` | `true` siembra el torneo de ejemplo; `false` deja la base vacia |
+
+`SEED_DEMO_DATA=true` crea el admin `admin@copaurb.local` / `admin-dev-2026`,
+credenciales de desarrollo visibles en el repositorio: solo para una demo
+publica, no para un despliegue real.
+
+### 8.5 Verificacion
+
+```bash
+curl -fsS http://localhost:8081/healthz     # liveness: el proceso responde
+curl -fsS http://localhost:8081/readyz      # readiness: Postgres y Redis OK
+curl -fsS http://localhost:8081/api/v1/tournaments/copa-inter-urb-2026
+curl -fsSI http://localhost:8080/           # web (nginx) -> 200
+```
+
+En el box, los mismos `curl` contra `127.0.0.1` y las URLs publicas:
+
+```bash
+instabox exec mi-box -- curl -fsS http://127.0.0.1:8081/readyz
+instabox exec mi-box --cwd /data/home/copa-urb -- docker compose -f docker-compose.prod.yml ps
+instabox exec mi-box --cwd /data/home/copa-urb -- docker compose -f docker-compose.prod.yml logs -f api
+```
+
+---
+
+## 9. Creditos y licencia
 
 FutsalPro se desarrollo para la **Copa Inter-Urbanizaciones de Futbol 5**, un torneo de futbol 5 entre urbanizaciones: portal publico para los vecinos, plantillas para los capitanes, panel para los organizadores y consola de mesa tecnica para los arbitros.
 

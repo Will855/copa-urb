@@ -1,0 +1,172 @@
+# Stack de produccion de FutsalPro (Copa Inter-Urb).
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Requiere un fichero .env en la raiz del repo (copia .env.example y rellena
+# los secretos). El .env es la unica fuente de configuracion: compose lo usa
+# tanto para interpolar este fichero como para inyectarlo en los contenedores.
+#
+# Puertos en el host (para poder publicarlos):
+#   web       8080  -> PWA (nginx)      <- el que se publica
+#   api       8081  -> API Go            <- opcional, solo si el navegador
+#                                           llama a la API directamente
+#   postgres  5434  -> solo depuracion; NO publicar
+#   redis     6380  -> solo depuracion; NO publicar
+#
+# Orden de arranque: postgres + redis (healthy) -> migrate (migraciones y,
+# si SEED_DEMO_DATA=true, datos de demostracion) -> api (healthy) -> web.
+
+name: copaurb-prod
+
+# Configuracion compartida por los dos servicios que usan la imagen del
+# backend (api y migrate): mismo contexto, misma imagen, mismas variables.
+x-backend: &backend
+  build:
+    context: ./backend
+  image: copaurb-api:latest
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    # Fijo: el puerto interno de la imagen y el HEALTHCHECK del Dockerfile.
+    # El puerto del host se cambia con API_PORT en .env.
+    HTTP_ADDR: ":8080"
+  networks:
+    - copaurb_net
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-copaurb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-copaurb}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - copaurb_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-copaurb} -d $${POSTGRES_DB:-copaurb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - copaurb_net
+
+  # ---------------------------------------------------------------------------
+  # Redis 7 (cache, rate limiting, pub/sub). Obligatorio: si el ping falla, la
+  # API no arranca.
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # $$ escapa la interpolacion de compose: la variable la expande el shell del
+    # contenedor. Si REDIS_PASSWORD esta vacia el servicio falla de forma
+    # visible en lugar de levantar un Redis abierto.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ -z "$$REDIS_PASSWORD" ]; then
+          echo "ERROR: REDIS_PASSWORD vacia (copia .env.example a .env y rellenala)" >&2
+          exit 1
+        fi
+        exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - copaurb_redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - copaurb_net
+
+  # ---------------------------------------------------------------------------
+  # Migraciones (+ seed de demostracion). Servicio de un solo uso: aplica
+  # `migrate up` contra postgres y, si SEED_DEMO_DATA=true, siembra el torneo
+  # de ejemplo. Es idempotente (golang-migrate no reaplica migraciones ya
+  # aplicadas y el seed no duplica nada), asi que se puede volver a levantar.
+  # `restart: "no"`: si falla, no se reintenta en bucle; se ve en
+  # `docker compose -f docker-compose.prod.yml logs migrate`.
+  # ---------------------------------------------------------------------------
+  migrate:
+    <<: *backend
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        echo "==> Aplicando migraciones"
+        /app/migrate up
+        if [ "$${SEED_DEMO_DATA:-true}" = "true" ]; then
+          echo "==> Sembrando datos de demostracion (SEED_DEMO_DATA=true)"
+          /app/seed
+        else
+          echo "==> Seed omitido (SEED_DEMO_DATA=$${SEED_DEMO_DATA:-true})"
+        fi
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # API (Go)
+  # ---------------------------------------------------------------------------
+  api:
+    <<: *backend
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ---------------------------------------------------------------------------
+  # PWA (nginx). VITE_API_URL se hornea en el bundle: hay que reconstruir la
+  # imagen cuando cambia la URL publica de la API.
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8081}
+    image: copaurb-web:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - copaurb_net
+
+networks:
+  copaurb_net:
+    name: copaurb_net
+    driver: bridge
+
+volumes:
+  copaurb_pgdata:
+    name: copaurb_pgdata
+  copaurb_redisdata:
+    name: copaurb_redisdata

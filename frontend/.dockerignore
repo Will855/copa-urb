@@ -1,0 +1,33 @@
+# Contexto de build del frontend: solo fuentes y package-lock.json.
+# En particular NO entran .env ni .env.local: la URL de la API llega por el
+# ARG VITE_API_URL del Dockerfile, nunca desde un fichero local.
+
+# Variables de entorno locales (contienen IPs de la LAN).
+.env
+.env.*
+*.local
+
+# Dependencias ya instaladas y artefactos de builds anteriores.
+node_modules/
+dist/
+dist-ssr/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# Control de versiones y CI.
+.git
+.gitignore
+.github/
+
+# Editores y sistema operativo.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Pruebas end-to-end y utilidades de desarrollo (no van a la imagen).
+scripts/
+README.md
+Dockerfile
+.dockerignore
