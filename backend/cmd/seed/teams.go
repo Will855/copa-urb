@@ -34,12 +34,13 @@ type seededTeam struct {
 
 // ensureTeams crea las invitaciones y los equipos, canjeando cada invitacion
 // como lo haria un capitan: la invitacion queda REDEEMED y el equipo guarda
-// el hash Argon2id del PIN de desarrollo.
-func ensureTeams(ctx context.Context, pool *postgres.Pool, tournamentID string, hasher ports.PasswordHasher) ([]seededTeam, error) {
+// el hash Argon2id del PIN indicado (SEED_CAPTAIN_PIN). Si el equipo ya
+// existe con otro PIN, se rota el hash para que el del entorno mande.
+func ensureTeams(ctx context.Context, pool *postgres.Pool, tournamentID string, hasher ports.PasswordHasher, captainPIN string) ([]seededTeam, error) {
 	q := pool.Pool
 	ids := idgen.New()
 
-	pinHash, err := hasher.Hash(devCaptainPIN)
+	pinHash, err := hasher.Hash(captainPIN)
 	if err != nil {
 		return nil, fmt.Errorf("no se pudo hashear el PIN: %w", err)
 	}
@@ -47,11 +48,18 @@ func ensureTeams(ctx context.Context, pool *postgres.Pool, tournamentID string, 
 	out := make([]seededTeam, 0, len(devTeams))
 
 	for _, ts := range devTeams {
-		var teamID string
+		var teamID, currentPINHash string
 		err := q.QueryRow(ctx,
-			`SELECT id FROM teams WHERE tournament_id = $1 AND name = $2`,
-			tournamentID, ts.Name).Scan(&teamID)
+			`SELECT id, captain_pin_hash FROM teams WHERE tournament_id = $1 AND name = $2`,
+			tournamentID, ts.Name).Scan(&teamID, &currentPINHash)
 		if err == nil {
+			if !hasher.Verify(currentPINHash, captainPIN) {
+				if _, uerr := q.Exec(ctx,
+					`UPDATE teams SET captain_pin_hash = $1, updated_at_utc = now() WHERE id = $2`,
+					pinHash, teamID); uerr != nil {
+					return nil, fmt.Errorf("no se pudo actualizar el PIN del equipo %s: %w", ts.Name, uerr)
+				}
+			}
 			out = append(out, seededTeam{ID: teamID, Seed: ts})
 			continue
 		}

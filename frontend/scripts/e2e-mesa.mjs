@@ -16,8 +16,11 @@ import { homedir } from 'node:os';
 const BASE = process.argv[2] ?? 'http://localhost:5173';
 const API = process.env.VITE_API_URL ?? 'http://localhost:8080';
 const SLUG = 'copa-inter-urb-2026';
-const EMAIL = 'admin@copaurb.local';
-const PASSWORD = 'admin-dev-2026';
+// Credenciales del admin sembrado en local. Por defecto, las del seed de
+// desarrollo; si el seed se lanzo con otras, exporta ADMIN_EMAIL y
+// ADMIN_PASSWORD antes de ejecutar.
+const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@copaurb.local';
+const PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin-dev-2026';
 
 function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;

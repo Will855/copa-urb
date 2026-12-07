@@ -441,7 +441,7 @@ Variables del frontend (prefijo `VITE_`, van embebidas en el bundle):
 | `VITE_API_URL` | URL base de la API que llama el navegador (p. ej. `http://localhost:8080`) |
 | `VITE_API_PROXY_TARGET` | Target del proxy de Vite en desarrollo (por defecto `http://localhost:8080`) |
 
-> **Secretos**: ninguna clave real (Resend, Supabase, JWT, tokens de admin) esta en el repositorio. Solo hay credenciales de desarrollo sembradas por `backend/cmd/seed` (ver 6.4) y valores de ejemplo en los `.env.example`.
+> **Secretos**: ninguna clave real (Resend, Supabase, JWT, tokens de admin) esta en el repositorio. El seed ya no lleva contrasenas en el codigo: las lee del entorno (`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SEED_CAPTAIN_PIN`, ver 6.4) y fuera de desarrollo las exige. Solo quedan los valores por defecto de desarrollo y los marcadores de ejemplo de los `.env.example`.
 
 ### 6.4 Migraciones y datos de desarrollo
 
@@ -459,10 +459,18 @@ set -a && . ./.env && set +a
 go run ./cmd/seed
 ```
 
-- **Admin**: `admin@copaurb.local` / `admin-dev-2026`
+- **Admin**: el correo de `ADMIN_EMAIL` (por defecto `admin@copaurb.local`) con la contrasena de `ADMIN_PASSWORD`.
+- **Capitanes de los 4 equipos de demo**: el PIN de `SEED_CAPTAIN_PIN`.
 - Torneo: `copa-inter-urb-2026` ("Copa Inter-Urb 2026"), 4 equipos, primera jornada.
 
-Son credenciales de desarrollo sin ningun valor fuera de la maquina local.
+En desarrollo (`APP_ENV=development`, el valor por defecto) valen los valores de
+por defecto si no se definen: `admin-dev-2026` y `123456`. **Fuera de desarrollo
+el seed falla** si `ADMIN_PASSWORD` o `SEED_CAPTAIN_PIN` no vienen del entorno o
+si coinciden con los de desarrollo (estan en el repositorio), y tambien si
+conservan el marcador `<<CAMBIAR>>` de `.env.example`: no crea un admin con una
+contrasena publica. El seed es idempotente y sincroniza las credenciales: si el
+admin (o un equipo) ya existe con otra contrasena, actualiza el hash, asi que
+cambiar la variable y volver a sembrar rota la credencial.
 
 ### 6.5 Levantar la API
 
@@ -588,6 +596,7 @@ construyen dentro de Docker.
 | `.env.example` | Todas las variables de produccion, con un comentario de que es cada una |
 | `backend/.dockerignore`, `frontend/.dockerignore` | Excluyen `bin/`, `.git`, `node_modules`, `dist` y cualquier `.env*` del contexto de build |
 | `scripts/deploy-instabox.sh` | Despliegue reproducible en un box de Instabox |
+| `.github/workflows/deploy-instabox.yml` | El mismo despliegue desde GitHub Actions, con los secretos en GitHub Secrets (seccion 8.4) |
 
 Las migraciones SQL van embebidas en el binario (`go:embed`), asi que la
 imagen no necesita montar `backend/migrations`.
@@ -610,6 +619,12 @@ migraciones y, si `SEED_DEMO_DATA=true`, siembra el torneo de ejemplo) → `api`
 si falla, la API no arranca y el error se ve en
 `docker compose -f docker-compose.prod.yml logs migrate`.
 
+Como el `.env` de ejemplo trae `APP_ENV=production`, el seed **exige**
+`ADMIN_PASSWORD` y `SEED_CAPTAIN_PIN` (y rechaza `admin-dev-2026`, `123456` y
+los marcadores `<<CAMBIAR>>`): si no los rellenas, `migrate` falla con un error
+claro y la API no arranca. Es a proposito: no se levanta una demo con la
+contrasena del repositorio.
+
 `VITE_API_URL` se hornea en el bundle de la PWA durante el build, asi que
 **cambiar la URL publica obliga a reconstruir la imagen del web** (`up -d
 --build`), no basta con reiniciar el contenedor. El `.env` y el `.env.local`
@@ -628,7 +643,11 @@ El script (idempotente, se puede repetir) hace lo siguiente:
 2. `instabox port publish` del puerto del web y lectura de su URL publica.
 3. Genera el `.env` de produccion **en el box**: reutiliza los secretos que ya
    hubiera y, si no existen, los genera alli mismo (contrasenas de Postgres y
-   Redis y un `JWT_SECRET` de 64 caracteres). Nunca imprime secretos.
+   Redis, un `JWT_SECRET` de 64 caracteres, la contrasena del admin
+   `ADMIN_PASSWORD` y el PIN de los equipos de demo `SEED_CAPTAIN_PIN`). Nunca
+   imprime secretos: para entrar como admin hay que pasar `ADMIN_PASSWORD` por
+   entorno al desplegar, o rotarla con `FORCE_ROTATE_SECRETS=1` (el seed
+   actualiza el hash del admin en la siguiente siembra).
 4. `instabox exec` con `docker compose -f docker-compose.prod.yml up -d --build`.
 5. Comprueba `/healthz`, `/readyz` y el web, y muestra las URLs.
 
@@ -642,10 +661,52 @@ PUBLISH_API=1 VITE_API_URL=https://8081-<id>.instabox.tech BOX=mi-box ./scripts/
 
 Otras variables utiles del script: `REMOTE_DIR`, `WEB_PORT`, `API_PORT`,
 `SEED_DEMO_DATA`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`,
+`ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SEED_CAPTAIN_PIN`,
 `FORCE_ROTATE_SECRETS=1` (regenera los secretos) y `ALLOW_DIRTY=1`. La lista
 completa esta en la cabecera del propio script.
 
-### 8.4 Variables
+Los secretos que se le pasan al script solo pueden llevar letras, digitos y
+`. _ ~ + / = -` (sin espacios, comillas, `#` ni `$`): compose interpola el
+`.env` y un valor con esos caracteres llegaria alterado al contenedor.
+
+### 8.4 Desde GitHub Actions
+
+`.github/workflows/deploy-instabox.yml` hace el mismo despliegue en cada `push`
+a `master` y a mano (`workflow_dispatch`), desde un runner de GitHub con el CLI
+de instabox (`npm i -g instabox@latest`) y `INSTABOX_API_KEY`. El `.env` se
+escribe **en el box** con los valores de los secrets; ninguno se imprime en los
+logs.
+
+Secrets que hay que crear en el repositorio (**Settings > Secrets and variables
+> Actions > New repository secret**):
+
+| Secret | Para que |
+| :--- | :--- |
+| `INSTABOX_API_KEY` | Clave de API de Instabox (dashboard > API keys); el CLI la usa sin navegador |
+| `JWT_SECRET` | Firma HS256, minimo 32 caracteres (`openssl rand -hex 32`) |
+| `ADMIN_PASSWORD` | Contrasena del admin que crea el seed; larga y aleatoria, nunca `admin-dev-2026` |
+| `POSTGRES_PASSWORD` | Contrasena de Postgres (solo letras, digitos y `. _ ~ -`: va dentro de `DATABASE_URL`) |
+| `REDIS_PASSWORD` | Contrasena de Redis |
+| `SUPABASE_ACCESS_TOKEN` | Opcional: PAT de Supabase para poner el `demo_url` de la tarjeta 10 del portafolio |
+| `SEED_CAPTAIN_PIN` | Opcional: PIN de 6 digitos de los equipos de demo; si no esta, se genera uno aleatorio en el box |
+
+Variables opcionales (pestana **Variables**): `INSTABOX_BOX` (nombre o id del
+box; por defecto `box-42c7a8`) y `ADMIN_EMAIL` (por defecto
+`admin@copaurb.local`).
+
+El workflow comprueba que los secrets existen y tienen el formato esperado
+(sin mostrar su valor), publica el puerto del web, sube el repo, escribe el
+`.env` en el box, levanta `docker compose -f docker-compose.prod.yml up -d
+--build`, comprueba `/healthz` y `/readyz` y, si hay `SUPABASE_ACCESS_TOKEN`,
+actualiza el `demo_url` de la tarjeta del portafolio. Para desplegar a mano:
+pestana **Actions** > *Desplegar en Instabox* > **Run workflow**.
+
+Un box pausado se despierta solo con `push`/`exec`. En el plan gratuito, tras
+una pausa por limite de tiempo puede haber un enfriamiento de varios minutos:
+el workflow falla con el error del CLI y basta con reejecutarlo (es
+idempotente).
+
+### 8.5 Variables
 
 Todas estan documentadas en `.env.example`. Las que hay que tocar si o si:
 
@@ -659,12 +720,18 @@ Todas estan documentadas en `.env.example`. Las que hay que tocar si o si:
 | `PUBLIC_BASE_URL` | URL publica con la que se alcanzan los enlaces que genera la API |
 | `VITE_API_URL` | URL de la API que usa el navegador; se hornea en el bundle |
 | `SEED_DEMO_DATA` | `true` siembra el torneo de ejemplo; `false` deja la base vacia |
+| `APP_ENV` | `production` en el despliegue: hace que el seed exija las credenciales |
+| `ADMIN_EMAIL` | Correo del admin que crea el seed (no es un secreto) |
+| `ADMIN_PASSWORD` | Contrasena del admin; obligatoria con `APP_ENV=production` |
+| `SEED_CAPTAIN_PIN` | PIN de 6 digitos de los capitanes de los equipos de demo; obligatorio con `APP_ENV=production` |
 
-`SEED_DEMO_DATA=true` crea el admin `admin@copaurb.local` / `admin-dev-2026`,
-credenciales de desarrollo visibles en el repositorio: solo para una demo
-publica, no para un despliegue real.
+`SEED_DEMO_DATA=true` crea el admin con `ADMIN_EMAIL` / `ADMIN_PASSWORD` y los
+cuatro equipos de ejemplo con `SEED_CAPTAIN_PIN`. Las credenciales salen del
+entorno: el seed no crea ningun admin con la contrasena de desarrollo fuera de
+desarrollo. Si se cambia `ADMIN_EMAIL` en un despliegue ya sembrado, se crea
+otro admin y el anterior sigue existiendo.
 
-### 8.5 Verificacion
+### 8.6 Verificacion
 
 ```bash
 curl -fsS http://localhost:8081/healthz     # liveness: el proceso responde

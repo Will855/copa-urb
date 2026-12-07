@@ -16,6 +16,10 @@ import { homedir } from 'node:os';
 const BASE = process.argv[2] ?? 'http://localhost:4173';
 const API = process.env.VITE_API_URL ?? 'http://localhost:8080';
 const SLUG = 'copa-inter-urb-2026';
+// Credenciales del admin sembrado en local (por defecto, las del seed de
+// desarrollo): exporta ADMIN_EMAIL y ADMIN_PASSWORD si el seed uso otras.
+const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@copaurb.local';
+const PASSWORD = process.env.ADMIN_PASSWORD ?? 'admin-dev-2026';
 const SHOTS = '/tmp/futsalpro-shots';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -43,8 +47,8 @@ const page = await context.newPage();
 
 // --- 1. Carga con red -----------------------------------------------------
 await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
-await page.getByLabel('Correo').fill('admin@copaurb.local');
-await page.getByLabel('Contrasena').fill('admin-dev-2026');
+await page.getByLabel('Correo').fill(EMAIL);
+await page.getByLabel('Contrasena').fill(PASSWORD);
 await page.getByRole('button', { name: /Entrar/ }).click();
 await page.waitForURL(`${BASE}/`, { timeout: 20000 });
 

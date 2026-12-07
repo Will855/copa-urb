@@ -1,0 +1,341 @@
+name: Desplegar en Instabox
+
+# Despliega la demo publica de FutsalPro (Copa Inter-Urb) en un box de
+# Instabox cada vez que se fusiona algo en `master`, o a mano.
+#
+# Secrets que hay que crear en el repositorio (Settings > Secrets and
+# variables > Actions > New repository secret):
+#
+#   INSTABOX_API_KEY      clave de API de Instabox (dashboard > API keys)
+#   JWT_SECRET            secreto de firma HS256, >= 32 caracteres (openssl rand -hex 32)
+#   ADMIN_PASSWORD        contrasena del admin que crea el seed (larga y aleatoria;
+#                         NO puede ser admin-dev-2026)
+#   POSTGRES_PASSWORD     contrasena de Postgres (solo letras, digitos y . _ ~ -,
+#                         porque va dentro de DATABASE_URL)
+#   REDIS_PASSWORD        contrasena de Redis
+#   SUPABASE_ACCESS_TOKEN (opcional) PAT de Supabase para actualizar el demo_url
+#                         de la tarjeta del portafolio
+#   SEED_CAPTAIN_PIN      (opcional) PIN de 6 digitos de los equipos de demo; si
+#                         no esta, se genera uno aleatorio en el box
+#
+# Los cuatro secretos obligatorios (JWT_SECRET, ADMIN_PASSWORD, POSTGRES_PASSWORD
+# y REDIS_PASSWORD) solo pueden llevar letras, digitos y . _ ~ + / = -
+# (POSTGRES_PASSWORD, ademas sin + / =): compose interpola el .env y un valor con
+# $, comillas, espacios o # llegaria alterado al contenedor. El workflow lo
+# comprueba antes de desplegar y dice cual falla, sin mostrar su valor.
+#
+# Variables (pestana Variables, opcionales):
+#
+#   INSTABOX_BOX   nombre o id del box (por defecto box-42c7a8)
+#   ADMIN_EMAIL    correo del admin (por defecto admin@copaurb.local)
+#
+# Ningun secreto se imprime en los logs: viajan por el entorno del runner y
+# por stdin hacia el box, y el .env se escribe alli con permisos 600.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      box:
+        description: 'Box de Instabox (vacio = variable INSTABOX_BOX o box-42c7a8)'
+        required: false
+        type: string
+
+# Un despliegue por vez: dos `up -d --build` simultaneos en el mismo box se
+# pisan. No se cancela el que esta en marcha.
+concurrency:
+  group: desplegar-instabox
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    name: Desplegar la demo en el box
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      # El CLI de instabox usa esta variable para autenticarse sin navegador.
+      INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+      BOX: ${{ inputs.box || vars.INSTABOX_BOX || 'box-42c7a8' }}
+      REMOTE_DIR: /data/home/copa-urb
+      WEB_PORT: '8080'
+      API_PORT: '8081'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar el CLI de instabox
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm i -g instabox@latest
+
+      # Solo se comprueba que existen y que tienen la forma minima; nunca se
+      # muestra su valor. Si falta alguno, se nombra el que falta.
+      - name: Comprobar los secrets
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          faltan=()
+          for nombre in INSTABOX_API_KEY JWT_SECRET ADMIN_PASSWORD POSTGRES_PASSWORD REDIS_PASSWORD; do
+            if [ -z "${!nombre:-}" ]; then faltan+=("$nombre"); fi
+          done
+          if [ "${#faltan[@]}" -gt 0 ]; then
+            echo "::error::Faltan estos secrets del repositorio: ${faltan[*]}"
+            echo "Crealos en Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+          if [ "${#JWT_SECRET}" -lt 32 ]; then
+            echo "::error::JWT_SECRET debe tener al menos 32 caracteres (openssl rand -hex 32)"
+            exit 1
+          fi
+          if [ "$ADMIN_PASSWORD" = "admin-dev-2026" ]; then
+            echo "::error::ADMIN_PASSWORD no puede ser la contrasena de desarrollo: esta en el repositorio"
+            exit 1
+          fi
+          # Compose interpola el .env: un valor con $, comillas, espacios o
+          # # llega alterado al contenedor (y la contrasena del admin seria
+          # otra). Se exige un alfabeto seguro para todos los secretos.
+          if ! printf '%s' "$POSTGRES_PASSWORD" | grep -qE '^[A-Za-z0-9._~-]+$'; then
+            echo "::error::POSTGRES_PASSWORD solo puede llevar letras, digitos y . _ ~ - (va dentro de DATABASE_URL)"
+            exit 1
+          fi
+          for nombre in JWT_SECRET ADMIN_PASSWORD REDIS_PASSWORD; do
+            if ! printf '%s' "${!nombre}" | grep -qE '^[A-Za-z0-9._~+/=-]+$'; then
+              echo "::error::$nombre solo puede llevar letras, digitos y . _ ~ + / = - (sin espacios, comillas, # ni $). Generalo con: openssl rand -hex 32"
+              exit 1
+            fi
+          done
+          echo "Secrets presentes y con el formato esperado."
+
+      - name: Comprobar el box
+        run: |
+          set -euo pipefail
+          echo "Box: $BOX"
+          if ! instabox get "$BOX" >/dev/null; then
+            echo "::error::El box '$BOX' no existe o INSTABOX_API_KEY no tiene acceso a el (revisa el nombre con instabox ls)"
+            exit 1
+          fi
+
+      - name: Publicar el puerto del web
+        id: puerto
+        run: |
+          set -euo pipefail
+          salida="$(instabox port publish "$BOX" "$WEB_PORT" --name copaurb-web --json 2>/dev/null || true)"
+          url="$(printf '%s' "$salida" | jq -r '[.. | objects | .url? // empty] | first // empty')"
+          if [ -z "$url" ] || [ "$url" = "null" ]; then
+            # Sin JSON: la salida en texto trae la URL en una linea.
+            salida="$(instabox port publish "$BOX" "$WEB_PORT" --name copaurb-web 2>/dev/null || true)"
+            url="$(printf '%s' "$salida" | grep -oE 'https://[A-Za-z0-9._-]+' | head -n 1 || true)"
+          fi
+          if [ -z "$url" ]; then
+            echo "::error::No se pudo publicar el puerto $WEB_PORT ni obtener su URL"
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Web publicada en $url"
+
+      - name: Subir el repositorio al box
+        run: |
+          set -euo pipefail
+          instabox push -p "$BOX" . "$REMOTE_DIR"
+
+      # El .env se escribe EN EL BOX. Los secretos llegan por stdin (no por
+      # argumentos de la orden, que si se registrarian) y no se imprimen.
+      - name: Escribir el .env de produccion en el box
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          SEED_CAPTAIN_PIN: ${{ secrets.SEED_CAPTAIN_PIN }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+          WEB_URL: ${{ steps.puerto.outputs.url }}
+        run: |
+          set -euo pipefail
+
+          # SEED_CAPTAIN_PIN es opcional: si no hay secret, el box genera un
+          # PIN aleatorio de 6 digitos (no se muestra).
+          prefijo="$(printf 'export REMOTE_DIR=%q\nexport WEB_URL=%q' "$REMOTE_DIR" "$WEB_URL")"
+          for var in JWT_SECRET ADMIN_PASSWORD POSTGRES_PASSWORD REDIS_PASSWORD \
+                     ADMIN_EMAIL SEED_CAPTAIN_PIN; do
+            if [ -n "${!var:-}" ]; then
+              prefijo+="$(printf '\nexport %s=%q' "$var" "${!var}")"
+            fi
+          done
+
+          remoto="$(cat <<'REMOTE_EOF'
+          set -eu
+          cd "$REMOTE_DIR"
+
+          # PIN de 6 digitos: si no llega del workflow, se genera en el box.
+          pin="${SEED_CAPTAIN_PIN:-}"
+          if [ -z "$pin" ]; then
+            pin="$(printf '%06d' $(( $(od -An -N4 -tu4 /dev/urandom | tr -d ' \n') % 1000000 )))"
+          fi
+
+          umask 077
+          cat > .env <<ENV_EOF
+          # Generado por el workflow de GitHub Actions el $(date -u +%Y-%m-%dT%H:%M:%SZ).
+          # NO subir a git. Los secretos vienen de los GitHub Secrets.
+
+          # --- PostgreSQL ---
+          POSTGRES_USER=copaurb
+          POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+          POSTGRES_DB=copaurb
+          DATABASE_URL=postgres://copaurb:${POSTGRES_PASSWORD}@postgres:5432/copaurb?sslmode=disable
+          POSTGRES_PORT=5434
+
+          # --- Redis ---
+          REDIS_ADDR=redis:6379
+          REDIS_PASSWORD=${REDIS_PASSWORD}
+          REDIS_DB=0
+          REDIS_PORT=6380
+
+          # --- Aplicacion ---
+          APP_ENV=production
+          HTTP_ADDR=:8080
+          PUBLIC_BASE_URL=${WEB_URL}
+          API_PORT=8081
+
+          # --- Autenticacion ---
+          JWT_SECRET=${JWT_SECRET}
+          ACCESS_TOKEN_TTL=15m
+          REFRESH_TOKEN_TTL=720h
+
+          # --- Argon2id ---
+          ARGON_TIME=1
+          ARGON_MEMORY=65536
+          ARGON_THREADS=4
+          ARGON_KEYLEN=32
+
+          # --- Rate limiting ---
+          RATE_LIMIT_PUBLIC_PER_MIN=120
+          RATE_LIMIT_AUTH_PER_MIN=5
+
+          # --- Cache y ciclo de vida ---
+          CACHE_TTL=5s
+          SHUTDOWN_TIMEOUT=15s
+          CLOCK_TYPE_FALLBACK=STOPPAGE
+
+          # --- CORS / WebSocket ---
+          CORS_ORIGINS=${WEB_URL}
+
+          # --- Frontend ---
+          VITE_API_URL=${WEB_URL}
+          WEB_PORT=8080
+
+          # --- Datos de demostracion y credenciales del seed ---
+          SEED_DEMO_DATA=true
+          ADMIN_EMAIL=${ADMIN_EMAIL:-admin@copaurb.local}
+          ADMIN_PASSWORD=${ADMIN_PASSWORD}
+          SEED_CAPTAIN_PIN=${pin}
+          ENV_EOF
+          chmod 600 .env
+          echo "    .env escrito ($(wc -l < .env) lineas, permisos 600); secretos no mostrados"
+          REMOTE_EOF
+          )"
+
+          printf '%s\n%s\n' "$prefijo" "$remoto" \
+            | instabox exec "$BOX" --stdin -- bash -s
+
+      - name: Levantar el stack
+        run: |
+          set -uo pipefail
+          echo "docker compose up -d --build (la primera vez tarda varios minutos)"
+          instabox exec "$BOX" --cwd "$REMOTE_DIR" --timeout 600 \
+            -- docker compose -f docker-compose.prod.yml up -d --build
+          estado=$?
+          if [ "$estado" -eq 124 ]; then
+            echo "::error::El build supero los 600 s y exec lo corto. El despliegue NO es completo; reejecuta el workflow (es idempotente)."
+            exit 1
+          elif [ "$estado" -ne 0 ]; then
+            echo "::error::docker compose up fallo (codigo $estado). Estado y logs:"
+            instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml ps || true
+            instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml logs --tail 40 || true
+            exit 1
+          fi
+
+      - name: Comprobar /healthz
+        run: |
+          set -uo pipefail
+          ok=0
+          for intento in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if instabox exec "$BOX" -- curl -fsS --max-time 10 "http://127.0.0.1:${API_PORT}/healthz" >/dev/null 2>&1; then
+              echo "OK   api /healthz (intento $intento)"
+              ok=1
+              break
+            fi
+            echo "esperando a la API (intento $intento)..."
+            sleep 10
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::La API no responde a /healthz. Logs:"
+            instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml logs --tail 40 || true
+            exit 1
+          fi
+          if instabox exec "$BOX" -- curl -fsS --max-time 10 "http://127.0.0.1:${API_PORT}/readyz" >/dev/null 2>&1; then
+            echo "OK   api /readyz"
+          else
+            echo "::error::La API no pasa /readyz (Postgres o Redis)"
+            exit 1
+          fi
+          if curl -fsS --max-time 20 "${{ steps.puerto.outputs.url }}/" >/dev/null 2>&1; then
+            echo "OK   web publico ${{ steps.puerto.outputs.url }}/"
+          else
+            echo "::error::El web publico no responde"
+            exit 1
+          fi
+
+      # Opcional: si no hay SUPABASE_ACCESS_TOKEN, este paso no corre. Si
+      # falla, el despliegue (que ya esta hecho) no se da por fallido.
+      - name: Actualizar el demo_url de la tarjeta del portafolio
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          WEB_URL: ${{ steps.puerto.outputs.url }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+            echo "::notice::No hay SUPABASE_ACCESS_TOKEN: se omite la actualizacion del demo_url en el portafolio."
+            exit 0
+          fi
+          # id '10' = Copa Inter-Urb en public.cards y public.projects_meta.
+          # El valor se escapa como literal SQL (comillas simples duplicadas).
+          sql="WITH c AS (
+                 UPDATE public.cards SET demo_url = '${WEB_URL//\'/\'\'}', updated_at = now() WHERE id = '10' RETURNING id
+               ), p AS (
+                 UPDATE public.projects_meta SET demo_url = '${WEB_URL//\'/\'\'}', updated_at = now() WHERE id = '10' RETURNING id
+               )
+               SELECT (SELECT count(*) FROM c) AS cards, (SELECT count(*) FROM p) AS projects_meta;"
+          cuerpo="$(jq -n --arg q "$sql" '{query: $q}')"
+          respuesta="$(curl -sS -w '\n%{http_code}' -X POST \
+            'https://api.supabase.com/v1/projects/iwiijvnvxgrlutwzwldk/database/query' \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H 'Content-Type: application/json' \
+            --data-binary "$cuerpo")"
+          codigo="$(printf '%s' "$respuesta" | tail -n 1)"
+          if [ "$codigo" != "201" ] && [ "$codigo" != "200" ]; then
+            echo "::warning::No se pudo actualizar el demo_url en Supabase (HTTP $codigo). El despliegue si se ha hecho."
+            exit 1
+          fi
+          echo "demo_url de la tarjeta 10 actualizado a $WEB_URL"
+
+      - name: Resumen
+        run: |
+          {
+            echo "### Demo desplegada"
+            echo
+            echo "- Web: ${{ steps.puerto.outputs.url }}"
+            echo "- Box: \`$BOX\`"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -12,8 +12,9 @@ import (
 	"github.com/copaurb/futsalpro/backend/internal/usecase/auth"
 )
 
-// Credenciales de desarrollo. NUNCA usar en produccion: el seed solo corre
-// contra la base local.
+// Valores por defecto SOLO para desarrollo local (APP_ENV=development). Fuera
+// de desarrollo el seed exige ADMIN_PASSWORD y SEED_CAPTAIN_PIN por entorno y
+// rechaza estos valores (ver credentials.go).
 const (
 	devAdminEmail     = "admin@copaurb.local"
 	devAdminPassword  = "admin-dev-2026"
@@ -23,6 +24,12 @@ const (
 
 // seed ejecuta la siembra completa.
 func seed(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
+	// Primero las credenciales: si faltan, se falla antes de tocar la base.
+	creds, err := loadSeedCredentials(cfg.Env)
+	if err != nil {
+		return err
+	}
+
 	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
@@ -34,11 +41,11 @@ func seed(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 	// inutil.
 	hasher := auth.NewArgon2Hasher()
 
-	adminID, err := ensureAdmin(ctx, pool, hasher)
+	adminID, err := ensureAdmin(ctx, pool, hasher, creds)
 	if err != nil {
 		return fmt.Errorf("admin: %w", err)
 	}
-	log.Info("seed_admin", "email", devAdminEmail)
+	log.Info("seed_admin", "email", creds.AdminEmail)
 
 	tournamentID, err := ensureTournament(ctx, pool, adminID)
 	if err != nil {
@@ -46,7 +53,7 @@ func seed(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 	}
 	log.Info("seed_tournament", "id", tournamentID, "slug", devTournamentSlug)
 
-	teams, err := ensureTeams(ctx, pool, tournamentID, hasher)
+	teams, err := ensureTeams(ctx, pool, tournamentID, hasher, creds.CaptainPIN)
 	if err != nil {
 		return fmt.Errorf("equipos: %w", err)
 	}
