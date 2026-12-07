@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+/*
+  Paleta "dark pitch": fondos casi negros con matiz verde, para legibilidad
+  bajo luz nocturna y en exteriores. Los acentos semanticos son los de
+  Tailwind (emerald / amber / rose / sky / purple) y no se redefinen.
+*/
+@theme {
+  --color-pitch-950: #060b09;
+  --color-pitch-900: #0b1410;
+  --color-pitch-850: #0f1a15;
+  --color-pitch-800: #14231c;
+  --color-pitch-700: #1b2f26;
+  --color-pitch-600: #274235;
+  --color-pitch-500: #3a5a49;
+
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-pitch-950);
+    overscroll-behavior-y: none;
+  }
+
+  /* Los numeros del cronometro nunca deben bailar: ancho fijo. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-400);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-pitch-600);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  /* Superficie de vidrio oscuro usada en tarjetas y barras. */
+  .surface {
+    background-color: color-mix(in oklab, var(--color-pitch-900) 92%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-pitch-600) 55%, transparent);
+    backdrop-filter: blur(6px);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Respeta la preferencia de menos animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

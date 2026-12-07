@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    # La rama por defecto del repositorio es `master`; `main` se mantiene por si se renombra.
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: copaurb
+          POSTGRES_PASSWORD: copaurb_dev
+          POSTGRES_DB: copaurb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U copaurb"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache-dependency-path: backend/go.sum
+
+      - name: Verificar estructura (sin archivos monoliticos)
+        working-directory: backend
+        run: bash scripts/check-structure.sh
+
+      - name: Formato
+        working-directory: backend
+        run: |
+          test -z "$(gofmt -l .)" || (echo "codigo sin formatear:"; gofmt -l .; exit 1)
+
+      - name: Vet
+        working-directory: backend
+        run: go vet ./...
+
+      - name: Build
+        working-directory: backend
+        run: go build ./...
+
+      - name: Tests
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://copaurb:copaurb_dev@localhost:5432/copaurb_test?sslmode=disable
+          REDIS_ADDR: localhost:6379
+          JWT_SECRET: ci-secret-key-for-tests-only-32chars-min
+        run: go test ./... -count=1 -race
+
+      - name: Migraciones
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://copaurb:copaurb_dev@localhost:5432/copaurb_test?sslmode=disable
+          JWT_SECRET: ci-secret-key-for-tests-only-32chars-min
+        run: go run ./cmd/migrate up

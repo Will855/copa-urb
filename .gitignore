@@ -1,0 +1,31 @@
+# Dependencias y artefactos de build
+node_modules/
+.next/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+
+# Binarios compilados
+bin/
+/backend/api
+*.exe
+*.test
+
+# Secretos y variables de entorno (solo se versionan los .env.example)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
