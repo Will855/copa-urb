@@ -159,6 +159,13 @@ set -a && . ./.env && set +a
 setsid nohup ./bin/api > /tmp/copaurb-backend.log 2>&1 < /dev/null &
 ```
 
+> **El binario no se versiona.** Antes había un `backend/api` compilado y
+> commiteado (16 MB) que era un artefacto de build, no código fuente: ya no
+> está en el repositorio y está en el `.gitignore` (`/backend/api` y `bin/`).
+> Si alguna vez hace falta en `backend/api`, se compila con
+> `cd backend && go build -o api ./cmd/api` (o `make build`, que deja el
+> binario en `backend/bin/api`).
+
 Endpoints de infraestructura:
 
 - `GET /healthz` → liveness (200)
@@ -302,6 +309,15 @@ Los resúmenes por módulo están en `backend/docs/BRIEFS.md` y
 | [`frontend/README.md`](frontend/README.md) | Detalle del frontend (PWA, offline, estructura) |
 | `backend/AGENTS.md` | Contrato de construcción para agentes |
 
+### Integración continua
+
+El workflow [`/.github/workflows/ci.yml`](.github/workflows/ci.yml) vive en la
+**raíz** del repositorio (GitHub solo lee `.github/workflows/` desde ahí). Levanta
+Postgres 16 y Redis 7 como servicios y, sobre `backend/`, ejecuta el verificador
+de estructura anti-monolito, `gofmt`, `go vet`, `go build`, los tests con
+detector de carreras (`go test ./... -race`) y las migraciones. Se dispara en
+cada `pull_request` y en los pushes a `master`.
+
 ### `docs/landing/landing-presentacion.html`
 
 Landing page estática (130 KB, HTML autocontenido que carga Tailwind y las
@@ -371,6 +387,7 @@ VITE_API_URL=http://192.168.0.60:8080
 
 ## 8. Licencia
 
-El repositorio **no incluye ningún archivo de licencia** (no había uno en el
-proyecto original). Se ha publicado sin licencia explícita; si se quiere
-publicar con una, hay que añadir el fichero `LICENSE` en la rama principal.
+MIT — ver el fichero [`LICENSE`](LICENSE) (Copyright (c) 2026 Wilmer Lynch).
+El proyecto original no traía ninguna licencia ni ninguna referencia a ella en
+el código o en los README, así que se ha elegido MIT como la más permisiva y
+compatible con el uso previsto del repositorio.

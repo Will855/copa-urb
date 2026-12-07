@@ -9,6 +9,7 @@ coverage/
 
 # Binarios compilados
 bin/
+/backend/api
 *.exe
 *.test
 

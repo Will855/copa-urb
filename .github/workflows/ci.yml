@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # La rama por defecto del repositorio es `master`; `main` se mantiene por si se renombra.
+    branches: [master, main]
   pull_request:
 
 jobs:
