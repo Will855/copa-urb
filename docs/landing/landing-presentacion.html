@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FutsalPro — Gestión de Torneo Inter-Urbanizaciones</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            pitch: {
+              950: '#060b09',
+              900: '#0b1410',
+              850: '#101d17',
+              800: '#16261f',
+              700: '#1f352b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Personalización sutil de scrollbars y efectos visuales */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1410; }
+    ::-webkit-scrollbar-thumb { background: #1f352b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(16, 185, 129, 0.25); }
+      50% { box-shadow: 0 0 22px rgba(16, 185, 129, 0.55); }
+    }
+    .live-glow { animation: pulseGlow 2.2s infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-pitch-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500 selection:text-pitch-950">
+
+  <!-- TOAST / NOTIFICACIONES NO INTRUSIVAS (Reemplazo seguro de alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- BARRA SUPERIOR DE NAVEGACIÓN POR ROLES -->
+  <header class="sticky top-0 z-40 bg-pitch-900/95 backdrop-blur-md border-b border-emerald-500/20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-2">
+        <!-- Marca & Estado Offline -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-pitch-950 font-black shadow-lg shadow-emerald-500/20">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7l3 2.2-1.1 3.6H10.1L9 9.2 12 7z" />
+              <path d="M12 3v4M20.5 9.5l-5.5-.3M17.5 19.5l-3.6-4.7M6.5 19.5l3.6-4.7M3.5 9.5l5.5-.3" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="header-tournament-name" class="font-extrabold text-sm sm:text-base tracking-tight text-white truncate max-w-[190px] sm:max-w-xs">Copa Inter-Urbanizaciones</h1>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                OFFLINE READY
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Gestión Integral de Futsal • Guardado Local Automático</p>
+          </div>
+        </div>
+
+        <!-- Botones de Utilidad (Simulador de Fecha & Reset Demo) -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSimulatedClockModal()" class="px-2.5 py-1.5 rounded-lg bg-pitch-800 hover:bg-pitch-700 border border-slate-700/70 text-xs font-medium text-slate-300 flex items-center gap-1.5 transition" title="Simular fecha del sistema para probar cierre de inscripciones">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span class="hidden md:inline">Reloj Sistema:</span>
+            <span id="sim-date-badge" class="font-mono text-[11px] text-amber-300">Hoy</span>
+          </button>
+          <button onclick="confirmResetDemo()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-300 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Resetear Demo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE ROLES EN ORDEN LÓGICO -->
+      <nav aria-label="Selector de Rol" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 pt-1">
+        <button onclick="switchRole('admin')" id="nav-admin" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition border">
+          <span class="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[11px] font-mono">1</span>
+          <span>Panel Admin</span>
+        </button>
+        <button onclick="switchRole('captain')" id="nav-captain" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition border">
+          <span class="w-5 h-5 rounded-md bg-sky-500/20 text-sky-400 flex items-center justify-center text-[11px] font-mono">2</span>
+          <span>Capitanes</span>
+        </button>
+        <button onclick="switchRole('players')" id="nav-players" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition border">
+          <span class="w-5 h-5 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-[11px] font-mono">3</span>
+          <span>Jugadores</span>
+        </button>
+        <button onclick="switchRole('referee')" id="nav-referee" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition border">
+          <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center text-[11px] font-mono">4</span>
+          <span>Árbitro / Mesa</span>
+        </button>
+        <button onclick="switchRole('public')" id="nav-public" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition border">
+          <span class="w-5 h-5 rounded-md bg-purple-500/20 text-purple-400 flex items-center justify-center text-[11px] font-mono">5</span>
+          <span>Visores (Público)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- =================================================================== -->
+    <!-- ROL 1: PANEL ADMIN (HOSTS)                                          -->
+    <!-- =================================================================== -->
+    <section id="view-admin" class="role-view space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-pitch-900 border border-emerald-500/20 rounded-2xl p-4 sm:p-5">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Rol 1 • Organizadores / Hosts</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Configuración Maestra del Torneo</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Define reglas de futsal, genera tokens para capitanes y administra el fixture oficial.</p>
+        </div>
+        <!-- Sub-pestañas del Admin -->
+        <div class="flex flex-wrap gap-1.5 bg-pitch-950 p-1.5 rounded-xl border border-slate-800">
+          <button onclick="switchAdminTab('general')" id="admin-tab-general" class="admin-subtab px-3 py-1.5 rounded-lg text-xs font-bold transition">a) General y Equipos</button>
+          <button onclick="switchAdminTab('futsal')" id="admin-tab-futsal" class="admin-subtab px-3 py-1.5 rounded-lg text-xs font-bold transition">b) Reglas Futsal</button>
+          <button onclick="switchAdminTab('discipline')" id="admin-tab-discipline" class="admin-subtab px-3 py-1.5 rounded-lg text-xs font-bold transition">c) Disciplina y Desempate</button>
+          <button onclick="switchAdminTab('fixture')" id="admin-tab-fixture" class="admin-subtab px-3 py-1.5 rounded-lg text-xs font-bold transition">d) Fixture y Actas</button>
+        </div>
+      </div>
+
+      <!-- SUB-PESTAÑA A: GENERAL Y EQUIPOS -->
+      <div id="admin-panel-general" class="admin-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Parámetros del Torneo -->
+        <div class="lg:col-span-6 bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Parámetros Generales e Inscripción
+          </h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Torneo</label>
+              <input type="text" id="cfg-name" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Máx. Equipos</label>
+                <input type="number" id="cfg-max-teams" min="2" max="32" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Mín. Jugadores</label>
+                <input type="number" id="cfg-min-players" min="3" max="15" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Máx. Jugadores</label>
+                <input type="number" id="cfg-max-players" min="5" max="25" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Fecha y Hora Límite de Inscripción de Plantillas</label>
+              <input type="datetime-local" id="cfg-deadline" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+              <p class="text-[11px] text-slate-400 mt-1">Pasada esta fecha, los capitanes podrán ver su plantilla pero no agregar ni editar jugadores.</p>
+            </div>
+            <button onclick="saveGeneralConfig()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20">
+              Guardar Configuración General
+            </button>
+          </div>
+        </div>
+
+        <!-- Generador de Tokens de Invitación -->
+        <div class="lg:col-span-6 bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              Invitaciones para Capitanes
+            </h3>
+            <span id="admin-teams-count-badge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-pitch-950 border border-slate-800 text-emerald-400">0 / 8 equipos</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="new-invite-urb" placeholder="Ej. Urbanización El Bosque" class="flex-1 bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500" />
+            <button onclick="generateInviteToken()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-pitch-950 font-extrabold text-xs sm:text-sm whitespace-nowrap transition">
+              + Generar Token
+            </button>
+          </div>
+
+          <div id="admin-invites-list" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PESTAÑA B: REGLAS FUTSAL -->
+      <div id="admin-panel-futsal" class="admin-panel hidden bg-pitch-900 border border-slate-800 rounded-2xl p-5 max-w-3xl space-y-5">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Reglamento Técnico de Futsal en Cancha
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Duración por Tiempo (minutos)</label>
+            <input type="number" id="cfg-half-minutes" min="5" max="45" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Se juegan 2 tiempos de esta duración.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Tipo de Reloj</label>
+            <select id="cfg-clock-type" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="RUNNING">Reloj Corrido (amateur / ágil)</option>
+              <option value="STOPPAGE">Reloj Cronometrado (se detiene en pausas)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Timeouts (Tiempos Muertos) por Tiempo</label>
+            <input type="number" id="cfg-timeouts" min="0" max="3" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Límite de Faltas Acumuladas por Tiempo</label>
+            <input type="number" id="cfg-fouls-limit" min="3" max="10" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500" />
+            <p class="text-[11px] text-amber-400/90 mt-1">Al llegar a este número, la mesa activa alerta de Tiro Libre sin Barrera.</p>
+          </div>
+        </div>
+        <button onclick="saveFutsalRules()" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-extrabold text-sm transition">
+          Guardar Reglas de Partida
+        </button>
+      </div>
+
+      <!-- SUB-PESTAÑA C: DISCIPLINA Y DESEMPATE -->
+      <div id="admin-panel-discipline" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Sanciones y Tarjetas
+          </h3>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Amarillas acumuladas para suspensión</label>
+            <input type="number" id="cfg-yellow-susp" min="1" max="5" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-amber-500" />
+            <p class="text-[11px] text-slate-400 mt-1">El jugador aparecerá marcado como SUSPENDIDO automáticamente.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Minutos de inferioridad numérica por Roja Directa</label>
+            <input type="number" id="cfg-red-minutes" min="1" max="5" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-rose-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Regla oficial futsal: el equipo juega con 4 durante este tiempo (o hasta recibir gol).</p>
+          </div>
+          <button onclick="saveDisciplineRules()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-extrabold text-sm transition">
+            Guardar Disciplina y Desempate
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Orden de Criterios de Desempate en Tabla</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Usa las flechas para priorizar cómo se ordenan dos equipos empatados en puntos. La tabla pública se actualiza al instante.</p>
+          </div>
+          <div id="tiebreakers-list" class="space-y-2">
+            <!-- Lista ordenable renderizada por JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PESTAÑA D: GESTIÓN DE PARTIDOS (FIXTURE) Y ACTAS -->
+      <div id="admin-panel-fixture" class="admin-panel hidden space-y-5">
+        <div class="bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-white">Programar Nuevo Partido o Generar Cruces</h3>
+            <button onclick="autoGenerateRoundRobin()" class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-xs font-bold transition">
+              ⚡ Generar Todos Contra Todos (Faltantes)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Equipo Local</label>
+              <select id="fix-home" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Equipo Visitante</label>
+              <select id="fix-away" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Fase / Jornada</label>
+              <input type="text" id="fix-phase" value="Jornada 2" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Hora Programada</label>
+              <input type="time" id="fix-time" value="19:30" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white font-mono" />
+            </div>
+            <div class="flex items-end">
+              <button onclick="createMatchFromAdmin()" class="w-full py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-extrabold text-xs sm:text-sm transition">
+                + Agregar Partido
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Listado de Partidos y Actas -->
+        <div class="bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h3 class="text-base font-bold text-white">Calendario y Control de Actas</h3>
+          <div id="admin-matches-list" class="space-y-2.5">
+            <!-- Renderizado por JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROL 2: PANEL DE CAPITANES                                           -->
+    <!-- =================================================================== -->
+    <section id="view-captain" class="role-view hidden space-y-5">
+      <div class="bg-pitch-900 border border-sky-500/20 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Rol 2 • Delegados y Capitanes de Urbanización</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Gestión de Equipo y Plantilla</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Canjea tu token de invitación o selecciona tu urbanización para inscribir jugadores.</p>
+        </div>
+
+        <!-- Selector rápido de equipo existente para simular sesión de capitán -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <label class="text-xs text-slate-400 font-semibold">Administrar equipo:</label>
+          <select id="captain-team-selector" onchange="selectCaptainTeam(this.value)" class="bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-semibold focus:outline-none focus:border-sky-500">
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Columna Izquierda: Canjear Token Nuevo -->
+        <div class="lg:col-span-4 bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+            Registrar Nuevo Equipo con Token
+          </h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Código / Token de Invitación</label>
+              <input type="text" id="cap-token-input" placeholder="Ej. INV-BOSQUE-26" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-sky-300 font-mono uppercase focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre Oficial del Equipo</label>
+              <input type="text" id="cap-team-name" placeholder="Ej. Atlético El Bosque" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Color Distintivo</label>
+                <input type="color" id="cap-team-color" value="#0ea5e9" class="w-full h-10 bg-pitch-950 border border-slate-700 rounded-xl px-1 py-1 cursor-pointer" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Capitán</label>
+                <input type="text" id="cap-captain-name" placeholder="Tu nombre" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+            <button onclick="redeemCaptainToken()" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-pitch-950 font-extrabold text-sm transition shadow-lg shadow-sky-500/20">
+              Activar Equipo y Crear Plantilla
+            </button>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Gestión de Jugadores del Equipo Seleccionado -->
+        <div class="lg:col-span-8 bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div id="captain-roster-header" class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <!-- Renderizado dinámico -->
+          </div>
+
+          <!-- Alerta de Cierre de Inscripciones -->
+          <div id="captain-deadline-banner" class="hidden p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span><strong>Inscripciones Cerradas:</strong> Se ha superado la fecha límite configurada por el Administrador. La plantilla está en modo solo lectura.</span>
+          </div>
+
+          <!-- Formulario de Agregar / Editar Jugador -->
+          <form id="captain-player-form" onsubmit="handleSavePlayer(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-pitch-950 p-3.5 rounded-xl border border-slate-800">
+            <input type="hidden" id="edit-player-id" value="" />
+            <div class="sm:col-span-5">
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Nombre y Apellido</label>
+              <input type="text" id="player-name-input" required placeholder="Ej. Diego Rivas" class="w-full bg-pitch-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Dorsal #</label>
+              <input type="number" id="player-number-input" required min="1" max="99" placeholder="10" class="w-full bg-pitch-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-3 flex flex-col justify-center gap-1.5 pt-2 sm:pt-4">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input type="checkbox" id="player-gk-input" class="rounded bg-pitch-900 border-slate-600 text-emerald-500 focus:ring-0" />
+                <span>Es Arquero 🧤</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input type="checkbox" id="player-cap-input" class="rounded bg-pitch-900 border-slate-600 text-sky-500 focus:ring-0" />
+                <span>Capitán ©</span>
+              </label>
+            </div>
+            <div class="sm:col-span-2 flex items-end gap-1">
+              <button type="submit" id="player-submit-btn" class="w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-extrabold text-xs transition">
+                + Añadir
+              </button>
+              <button type="button" id="player-cancel-edit-btn" onclick="cancelEditPlayer()" class="hidden py-2 px-2.5 rounded-lg bg-slate-700 text-white text-xs font-bold">
+                ✕
+              </button>
+            </div>
+          </form>
+
+          <!-- Lista de Jugadores de la Plantilla -->
+          <div id="captain-players-list" class="divide-y divide-slate-800/80">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROL 3: VISTA DE JUGADORES                                           -->
+    <!-- =================================================================== -->
+    <section id="view-players" class="role-view hidden space-y-5">
+      <div class="bg-pitch-900 border border-indigo-500/20 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Rol 3 • Plantillas y Rendimiento Individual</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Directorio Oficial de Jugadores</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">Consulta estado disciplinario (suspensiones según reglamento), goles, tarjetas y próximos juegos.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="players-filter-team" onchange="renderPlayersDirectory()" class="bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+            <option value="ALL">Todos los equipos</option>
+          </select>
+          <input type="text" id="players-search-input" oninput="renderPlayersDirectory()" placeholder="Buscar jugador o dorsal..." class="bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <div id="players-directory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Fichas de jugadores renderizadas dinámicamente -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROL 4: CONSOLA DE ÁRBITRO / MESA TÉCNICA DUAL                       -->
+    <!-- =================================================================== -->
+    <section id="view-referee" class="role-view hidden space-y-5">
+      <!-- Encabezado Consola y Selector de Partido -->
+      <div class="bg-pitch-900 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Rol 4 • Operación en Cancha</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Modo Offline / Guardado Local Activo
+            </span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1">Consola Dual de Mesa Técnica</h2>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <label class="text-xs font-semibold text-slate-400">Partido en Mesa:</label>
+          <select id="referee-match-selector" onchange="selectRefereeMatch(this.value)" class="bg-pitch-950 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold focus:outline-none">
+          </select>
+        </div>
+      </div>
+
+      <!-- Marcador Superior Compacto de Mesa Técnica -->
+      <div id="referee-scoreboard-header" class="bg-gradient-to-r from-pitch-900 via-pitch-850 to-pitch-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
+        <!-- Renderizado dinámico con marcador, reloj en vivo y estado de faltas -->
+      </div>
+
+      <!-- SELECTOR DE MODO DUAL (OPERADOR 1 RELOJ vs OPERADOR 2 EVENTOS) -->
+      <div class="grid grid-cols-2 gap-2 bg-pitch-900 p-1.5 rounded-2xl border border-slate-800 max-w-xl mx-auto">
+        <button onclick="switchRefereeOperator('clock')" id="op-btn-clock" class="py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <span>Operador 1: Reloj</span>
+        </button>
+        <button onclick="switchRefereeOperator('events')" id="op-btn-events" class="py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Operador 2: Eventos</span>
+        </button>
+      </div>
+
+      <!-- PANEL OPERADOR 1: CONTROL DE RELOJ Y TIEMPOS -->
+      <div id="referee-panel-clock" class="max-w-3xl mx-auto bg-pitch-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-white">Control Maestro de Cronómetro</h3>
+            <p class="text-xs text-slate-400">Exclusivo Operador 1 • Evita conflictos de tiempo con la mesa de eventos.</p>
+          </div>
+          <span id="ref-clock-type-label" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-pitch-950 border border-slate-700 text-amber-300"></span>
+        </div>
+
+        <!-- Botones Principales de Reloj -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button onclick="toggleMatchClock()" id="btn-clock-toggle" class="col-span-2 py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-black text-base transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+            ▶ Iniciar Cronómetro
+          </button>
+          <button onclick="switchMatchPeriod()" class="py-4 px-4 rounded-2xl bg-pitch-800 hover:bg-pitch-700 border border-slate-700 text-white font-bold text-xs sm:text-sm transition">
+            ⇄ Cambiar Periodo (1°/2°)
+          </button>
+          <button onclick="openFinishMatchModal()" class="py-4 px-4 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-extrabold text-xs sm:text-sm transition">
+            🏁 Finalizar Partido
+          </button>
+        </div>
+
+        <!-- Control de Timeouts por Equipo -->
+        <div class="bg-pitch-950 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Tiempos Muertos (Timeouts)</span>
+            <span id="ref-timeouts-rule" class="text-xs text-slate-400 font-mono"></span>
+          </div>
+          <div id="ref-timeouts-controls" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL OPERADOR 2: REGISTRO RÁPIDO DE EVENTOS -->
+      <div id="referee-panel-events" class="hidden space-y-5">
+        <div id="referee-events-controls" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Tarjetas táctiles Local y Visitante renderizadas dinámicamente -->
+        </div>
+
+        <!-- Historial Minuto a Minuto con Opción Deshacer -->
+        <div class="bg-pitch-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Acta en Vivo (Eventos Registrados)</h3>
+            <span class="text-xs text-slate-400">Toca deshacer si hubo un error de dedo</span>
+          </div>
+          <div id="referee-events-timeline" class="space-y-2 max-h-64 overflow-y-auto">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROL 5: VISTA PÚBLICA / VISORES (ESPECTADORES)                       -->
+    <!-- =================================================================== -->
+    <section id="view-public" class="role-view hidden space-y-6">
+      <!-- HERO: PARTIDO EN VIVO DESTACADO -->
+      <div id="public-live-hero" class="rounded-3xl bg-gradient-to-br from-pitch-900 via-pitch-850 to-pitch-900 border border-emerald-500/30 p-5 sm:p-7 live-glow relative overflow-hidden">
+        <!-- Renderizado dinámico -->
+      </div>
+
+      <!-- GRID PRINCIPAL: TABLA DE POSICIONES + PRÓXIMOS PARTIDOS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Tabla de Posiciones (7 cols) -->
+        <div class="lg:col-span-7 bg-pitch-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                Tabla de Posiciones Oficial
+              </h3>
+              <p id="public-tiebreaker-hint" class="text-[11px] text-slate-400 mt-0.5"></p>
+            </div>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-pitch-950 border border-slate-800 text-emerald-400">Actualización Automática</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-[11px] font-bold uppercase text-slate-400">
+                  <th class="py-2.5 px-2">#</th>
+                  <th class="py-2.5 px-2">Urbanización / Equipo</th>
+                  <th class="py-2.5 px-1.5 text-center">PJ</th>
+                  <th class="py-2.5 px-1.5 text-center">PG</th>
+                  <th class="py-2.5 px-1.5 text-center">PE</th>
+                  <th class="py-2.5 px-1.5 text-center">PP</th>
+                  <th class="py-2.5 px-1.5 text-center hidden sm:table-cell">GF</th>
+                  <th class="py-2.5 px-1.5 text-center hidden sm:table-cell">GC</th>
+                  <th class="py-2.5 px-1.5 text-center">DG</th>
+                  <th class="py-2.5 px-2 text-center text-emerald-400">PTS</th>
+                </tr>
+              </thead>
+              <tbody id="public-standings-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+                <!-- Renderizado dinámico -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Próximos Partidos y Resultados Recientes (5 cols) -->
+        <div class="lg:col-span-5 bg-pitch-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            Jornada: Próximos y Resultados
+          </h3>
+          <div id="public-matches-feed" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN DE PREMIOS Y RANKINGS AUTOMÁTICOS -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-extrabold text-white">Cuadro de Honor y Líderes del Torneo</h3>
+          <span class="text-xs text-slate-400">Calculado en tiempo real</span>
+        </div>
+        <div id="public-awards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Pichichi, Mejor Arquero y MVP del Torneo -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL RÁPIDO: SELECCIÓN DE JUGADOR PARA EVENTO DE MESA TÉCNICA        -->
+  <!-- ===================================================================== -->
+  <div id="event-player-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-pitch-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <span id="modal-event-badge" class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md"></span>
+          <h3 id="modal-event-title" class="text-lg font-extrabold text-white mt-1">Seleccionar Jugador</h3>
+        </div>
+        <button onclick="closeEventModal()" class="w-8 h-8 rounded-lg bg-pitch-800 hover:bg-pitch-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="modal-event-players-list" class="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto">
+        <!-- Botones táctiles de jugadores -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: FINALIZAR PARTIDO Y ELEGIR MVP OBLIGATORIO                     -->
+  <!-- ===================================================================== -->
+  <div id="finish-match-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-pitch-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase text-emerald-400">Cierre de Acta Oficial</span>
+          <h3 class="text-lg font-extrabold text-white">Finalizar Partido y Elegir MVP</h3>
+        </div>
+        <button onclick="closeFinishMatchModal()" class="w-8 h-8 rounded-lg bg-pitch-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">Para cerrar el encuentro y actualizar la tabla oficial, selecciona al <strong>Jugador Más Valioso (MVP)</strong> del partido:</p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1.5">MVP del Partido (Obligatorio)</label>
+        <select id="finish-mvp-select" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold">
+        </select>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeFinishMatchModal()" class="flex-1 py-2.5 rounded-xl bg-pitch-800 hover:bg-pitch-700 text-slate-300 font-bold text-sm">Cancelar</button>
+        <button onclick="confirmFinishMatch()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-extrabold text-sm">Confirmar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: SIMULADOR DE RELOJ DEL SISTEMA (PROBAR CIERRE DE INSCRIPCIÓN)  -->
+  <!-- ===================================================================== -->
+  <div id="sim-clock-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-pitch-900 border border-amber-500/30 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-extrabold text-white">Simulador de Fecha del Sistema</h3>
+        <button onclick="toggleSimulatedClockModal()" class="w-8 h-8 rounded-lg bg-pitch-800 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">Cambia la fecha actual simulada para comprobar cómo el <strong>Panel de Capitanes</strong> bloquea automáticamente la edición de jugadores cuando se supera el límite fijado por el Admin.</p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha y Hora Simulada</label>
+        <input type="datetime-local" id="sim-system-datetime" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white font-mono" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="resetSimulatedDate()" class="flex-1 py-2 rounded-xl bg-pitch-800 text-slate-300 text-xs font-bold">Usar Fecha Real</button>
+        <button onclick="applySimulatedDate()" class="flex-1 py-2 rounded-xl bg-amber-500 text-pitch-950 text-xs font-extrabold">Aplicar Fecha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: EDITAR ACTA MANUALMENTE (ADMIN)                                -->
+  <!-- ===================================================================== -->
+  <div id="admin-edit-match-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-pitch-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-extrabold text-white">Editar Acta de Partido (Admin)</h3>
+        <button onclick="closeAdminEditMatchModal()" class="w-8 h-8 rounded-lg bg-pitch-800 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+      <input type="hidden" id="admin-edit-match-id" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label id="admin-edit-home-label" class="block text-xs font-bold text-slate-300 mb-1">Goles Local</label>
+          <input type="number" id="admin-edit-home-score" min="0" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-base font-mono text-white" />
+        </div>
+        <div>
+          <label id="admin-edit-away-label" class="block text-xs font-bold text-slate-300 mb-1">Goles Visitante</label>
+          <input type="number" id="admin-edit-away-score" min="0" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-base font-mono text-white" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-1">Estado del Partido</label>
+        <select id="admin-edit-status" class="w-full bg-pitch-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+          <option value="SCHEDULED">Programado</option>
+          <option value="LIVE">En Vivo</option>
+          <option value="FINISHED">Finalizado</option>
+        </select>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeAdminEditMatchModal()" class="flex-1 py-2.5 rounded-xl bg-pitch-800 text-slate-300 text-xs font-bold">Cancelar</button>
+        <button onclick="saveAdminMatchEdit()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-pitch-950 text-xs font-extrabold">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE APLICACIÓN, ESTADO Y PERSISTENCIA OFFLINE                   -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'futsal_inter_urb_state_v1';
+
+    const TIEBREAKER_LABELS = {
+      GOAL_DIFF: 'Diferencia de Goles (DG)',
+      GOALS_FOR: 'Goles a Favor (GF)',
+      HEAD_TO_HEAD: 'Enfrentamiento Directo',
+      FAIR_PLAY: 'Fair Play (Menos Tarjetas)'
+    };
+
+    // Estado inicial realista con 4 urbanizaciones, jugadores, partidos jugados y 1 partido en vivo
+    function getInitialDemoState() {
+      const futureDeadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const deadlineStr = new Date(futureDeadline.getTime() - futureDeadline.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+      return {
+        simulatedNow: null, // null = usa Date.now() real
+        tournament: {
+          name: 'Copa Inter-Urbanizaciones 2026',
+          maxTeams: 8,
+          minPlayers: 5,
+          maxPlayers: 12,
+          registrationDeadline: deadlineStr,
+          halfDurationMinutes: 15,
+          clockType: 'STOPPAGE', // RUNNING | STOPPAGE
+          timeoutsPerHalf: 1,
+          accumulatedFoulsLimit: 5,
+          yellowCardsSuspension: 2,
+          redCardPenaltyMinutes: 2,
+          tiebreakers: ['GOAL_DIFF', 'GOALS_FOR', 'HEAD_TO_HEAD', 'FAIR_PLAY']
+        },
+        invitations: [
+          { token: 'INV-OLIVOS-26', urbanization: 'Urb. Los Olivos', used: true, teamId: 't_olivos' },
+          { token: 'INV-PINOS-26', urbanization: 'Urb. Altos del Pinar', used: true, teamId: 't_pinos' },
+          { token: 'INV-VALLE-26', urbanization: 'Conjunto El Valle', used: true, teamId: 't_valle' },
+          { token: 'INV-LAGO-26', urbanization: 'Residencias del Lago', used: true, teamId: 't_lago' },
+          { token: 'INV-BOSQUE-26', urbanization: 'Urb. El Bosque', used: false, teamId: null }
+        ],
+        teams: [
+          {
+            id: 't_olivos',
+            name: 'Los Olivos FC',
+            urbanization: 'Urb. Los Olivos',
+            color: '#10b981',
+            captainName: 'Carlos Méndez',
+            players: [
+              { id: 'p_oli_1', name: 'Andrés Salazar', number: 1, isGoalkeeper: true, isCaptain: false },
+              { id: 'p_oli_2', name: 'Carlos Méndez', number: 10, isGoalkeeper: false, isCaptain: true },
+              { id: 'p_oli_3', name: 'Mateo Rojas', number: 7, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_oli_4', name: 'Luis Herrera', number: 8, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_oli_5', name: 'Jorge Cedeño', number: 5, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_oli_6', name: 'Sebastián Paz', number: 11, isGoalkeeper: false, isCaptain: false }
+            ]
+          },
+          {
+            id: 't_pinos',
+            name: 'Altos del Pinar',
+            urbanization: 'Urb. Altos del Pinar',
+            color: '#0ea5e9',
+            captainName: 'Diego Torres',
+            players: [
+              { id: 'p_pin_1', name: 'Gabriel Blanco', number: 12, isGoalkeeper: true, isCaptain: false },
+              { id: 'p_pin_2', name: 'Diego Torres', number: 9, isGoalkeeper: false, isCaptain: true },
+              { id: 'p_pin_3', name: 'Kevin Acosta', number: 4, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_pin_4', name: 'Rafael Gil', number: 6, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_pin_5', name: 'Simón Delgado', number: 14, isGoalkeeper: false, isCaptain: false }
+            ]
+          },
+          {
+            id: 't_valle',
+            name: 'Real El Valle',
+            urbanization: 'Conjunto El Valle',
+            color: '#f59e0b',
+            captainName: 'Héctor Silva',
+            players: [
+              { id: 'p_val_1', name: 'Óscar Paredes', number: 1, isGoalkeeper: true, isCaptain: false },
+              { id: 'p_val_2', name: 'Héctor Silva', number: 10, isGoalkeeper: false, isCaptain: true },
+              { id: 'p_val_3', name: 'Julián Mora', number: 3, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_val_4', name: 'Daniel Vargas', number: 8, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_val_5', name: 'Nicolás León', number: 19, isGoalkeeper: false, isCaptain: false }
+            ]
+          },
+          {
+            id: 't_lago',
+            name: 'Deportivo Del Lago',
+            urbanization: 'Residencias del Lago',
+            color: '#a855f7',
+            captainName: 'Fernando Castro',
+            players: [
+              { id: 'p_lag_1', name: 'Iván Fuentes', number: 1, isGoalkeeper: true, isCaptain: false },
+              { id: 'p_lag_2', name: 'Fernando Castro', number: 7, isGoalkeeper: false, isCaptain: true },
+              { id: 'p_lag_3', name: 'Pablo Suárez', number: 2, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_lag_4', name: 'Tomás Reyes', number: 11, isGoalkeeper: false, isCaptain: false },
+              { id: 'p_lag_5', name: 'Emilio Ortiz', number: 15, isGoalkeeper: false, isCaptain: false }
+            ]
+          }
+        ],
+        matches: [
+          {
+            id: 'm_1',
+            phase: 'Jornada 1',
+            scheduledTime: '17:00',
+            status: 'FINISHED',
+            homeTeamId: 't_olivos',
+            awayTeamId: 't_valle',
+            homeScore: 4,
+            awayScore: 2,
+            fouls: { home: 3, away: 4 },
+            timeoutsUsed: { home: 1, away: 1 },
+            mvpPlayerId: 'p_oli_2',
+            clock: { period: 2, isRunning: false, startedAt: null, accumulatedMs: 900000 },
+            events: [
+              { id: 'e1', type: 'GOAL', teamId: 't_olivos', playerId: 'p_oli_2', minute: 4, period: 1 },
+              { id: 'e2', type: 'GOAL', teamId: 't_valle', playerId: 'p_val_2', minute: 9, period: 1 },
+              { id: 'e3', type: 'YELLOW', teamId: 't_valle', playerId: 'p_val_3', minute: 12, period: 1 },
+              { id: 'e4', type: 'GOAL', teamId: 't_olivos', playerId: 'p_oli_3', minute: 14, period: 1 },
+              { id: 'e5', type: 'GOAL', teamId: 't_olivos', playerId: 'p_oli_2', minute: 19, period: 2 },
+              { id: 'e6', type: 'GOAL', teamId: 't_valle', playerId: 'p_val_4', minute: 24, period: 2 },
+              { id: 'e7', type: 'GOAL', teamId: 't_olivos', playerId: 'p_oli_4', minute: 28, period: 2 }
+            ]
+          },
+          {
+            id: 'm_2',
+            phase: 'Jornada 1',
+            scheduledTime: '18:00',
+            status: 'FINISHED',
+            homeTeamId: 't_pinos',
+            awayTeamId: 't_lago',
+            homeScore: 3,
+            awayScore: 3,
+            fouls: { home: 5, away: 2 },
+            timeoutsUsed: { home: 1, away: 0 },
+            mvpPlayerId: 'p_pin_2',
+            clock: { period: 2, isRunning: false, startedAt: null, accumulatedMs: 900000 },
+            events: [
+              { id: 'e8', type: 'GOAL', teamId: 't_pinos', playerId: 'p_pin_2', minute: 3, period: 1 },
+              { id: 'e9', type: 'GOAL', teamId: 't_lago', playerId: 'p_lag_2', minute: 7, period: 1 },
+              { id: 'e10', type: 'YELLOW', teamId: 't_pinos', playerId: 'p_pin_3', minute: 11, period: 1 },
+              { id: 'e11', type: 'GOAL', teamId: 't_lago', playerId: 'p_lag_4', minute: 16, period: 2 },
+              { id: 'e12', type: 'GOAL', teamId: 't_pinos', playerId: 'p_pin_2', minute: 21, period: 2 },
+              { id: 'e13', type: 'GOAL', teamId: 't_pinos', playerId: 'p_pin_5', minute: 26, period: 2 },
+              { id: 'e14', type: 'GOAL', teamId: 't_lago', playerId: 'p_lag_2', minute: 29, period: 2 }
+            ]
+          },
+          {
+            id: 'm_3',
+            phase: 'Jornada 2',
+            scheduledTime: '19:00',
+            status: 'LIVE',
+            homeTeamId: 't_olivos',
+            awayTeamId: 't_pinos',
+            homeScore: 2,
+            awayScore: 1,
+            fouls: { home: 3, away: 4 },
+            timeoutsUsed: { home: 0, away: 1 },
+            mvpPlayerId: null,
+            clock: {
+              period: 1,
+              isRunning: true,
+              startedAt: Date.now() - 492000, // 8 min 12 seg corriendo
+              accumulatedMs: 0
+            },
+            events: [
+              { id: 'e15', type: 'GOAL', teamId: 't_olivos', playerId: 'p_oli_3', minute: 3, period: 1 },
+              { id: 'e16', type: 'YELLOW', teamId: 't_pinos', playerId: 'p_pin_3', minute: 5, period: 1 },
+              { id: 'e17', type: 'GOAL', teamId: 't_pinos', playerId: 'p_pin_2', minute: 6, period: 1 },
+              { id: 'e18', type: 'GOAL', teamId: 't_olivos', playerId: 'p_oli_2', minute: 8, period: 1 }
+            ]
+          },
+          {
+            id: 'm_4',
+            phase: 'Jornada 2',
+            scheduledTime: '20:00',
+            status: 'SCHEDULED',
+            homeTeamId: 't_valle',
+            awayTeamId: 't_lago',
+            homeScore: 0,
+            awayScore: 0,
+            fouls: { home: 0, away: 0 },
+            timeoutsUsed: { home: 0, away: 0 },
+            mvpPlayerId: null,
+            clock: { period: 1, isRunning: false, startedAt: null, accumulatedMs: 0 },
+            events: []
+          }
+        ]
+      };
+    }
+
+    let appState = loadState();
+    let currentRole = 'admin';
+    let currentAdminTab = 'general';
+    let selectedCaptainTeamId = appState.teams[0]?.id || '';
+    let selectedRefereeMatchId = appState.matches.find(m => m.status === 'LIVE')?.id || appState.matches[0]?.id || '';
+    let currentRefereeOperator = 'clock'; // 'clock' | 'events'
+    let pendingEventContext = null; // { teamId, type }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+      const initial = getInitialDemoState();
+      saveState(initial);
+      return initial;
+    }
+
+    function saveState(stateObj = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+      } catch (e) {
+        console.error('Error guardando en localStorage:', e);
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-pitch-900 border-emerald-500/60 text-emerald-200',
+        warning: 'bg-pitch-900 border-amber-500/60 text-amber-200',
+        danger: 'bg-pitch-900 border-rose-500/60 text-rose-200',
+        info: 'bg-pitch-900 border-sky-500/60 text-sky-200'
+      };
+      toast.className = `pointer-events-auto border ${colors[type] || colors.success} rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl flex items-center justify-between gap-3 transition-all duration-300`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function confirmResetDemo() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = getInitialDemoState();
+      saveState();
+      selectedCaptainTeamId = appState.teams[0]?.id || '';
+      selectedRefereeMatchId = appState.matches.find(m => m.status === 'LIVE')?.id || appState.matches[0]?.id || '';
+      renderAll();
+      showToast('Datos de demostración restaurados correctamente.', 'info');
+    }
+
+    // =====================================================================
+    // UTILIDADES DE TIEMPO Y RELOJ
+    // =====================================================================
+    function getEffectiveNow() {
+      return appState.simulatedNow ? new Date(appState.simulatedNow).getTime() : Date.now();
+    }
+
+    function isRegistrationClosed() {
+      const deadlineMs = new Date(appState.tournament.registrationDeadline).getTime();
+      return getEffectiveNow() > deadlineMs;
+    }
+
+    function getMatchElapsedMs(match) {
+      if (!match || !match.clock) return 0;
+      if (match.clock.isRunning && match.clock.startedAt) {
+        return match.clock.accumulatedMs + (Date.now() - match.clock.startedAt);
+      }
+      return match.clock.accumulatedMs || 0;
+    }
+
+    function formatClockMMSS(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const mins = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const secs = (totalSec % 60).toString().padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function getCurrentMatchMinute(match) {
+      const elapsedMin = Math.floor(getMatchElapsedMs(match) / 60000) + 1;
+      const offset = match.clock.period === 2 ? appState.tournament.halfDurationMinutes : 0;
+      return offset + elapsedMin;
+    }
+
+    function toggleSimulatedClockModal() {
+      const modal = document.getElementById('sim-clock-modal');
+      modal.classList.toggle('hidden');
+      if (!modal.classList.contains('hidden')) {
+        const current = appState.simulatedNow || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        document.getElementById('sim-system-datetime').value = current;
+      }
+    }
+
+    function applySimulatedDate() {
+      const val = document.getElementById('sim-system-datetime').value;
+      if (!val) return;
+      appState.simulatedNow = val;
+      saveState();
+      toggleSimulatedClockModal();
+      renderAll();
+      showToast('Fecha simulada del sistema actualizada.', 'warning');
+    }
+
+    function resetSimulatedDate() {
+      appState.simulatedNow = null;
+      saveState();
+      toggleSimulatedClockModal();
+      renderAll();
+      showToast('Reloj del sistema sincronizado con la fecha real.', 'info');
+    }
+
+    // =====================================================================
+    // NAVEGACIÓN ENTRE ROLES Y SUB-PESTAÑAS
+    // =====================================================================
+    function switchRole(role) {
+      currentRole = role;
+      document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${role}`).classList.remove('hidden');
+
+      document.querySelectorAll('.role-tab').forEach(btn => {
+        btn.classList.remove('bg-emerald-500/15', 'border-emerald-500/50', 'text-white');
+        btn.classList.add('bg-pitch-950/60', 'border-slate-800', 'text-slate-400', 'hover:text-slate-200');
+      });
+      const activeBtn = document.getElementById(`nav-${role}`);
+      activeBtn.classList.remove('bg-pitch-950/60', 'border-slate-800', 'text-slate-400');
+      activeBtn.classList.add('bg-emerald-500/15', 'border-emerald-500/50', 'text-white');
+
+      renderAll();
+    }
+
+    function switchAdminTab(tab) {
+      currentAdminTab = tab;
+      document.querySelectorAll('.admin-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`admin-panel-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.admin-subtab').forEach(btn => {
+        btn.classList.remove('bg-emerald-500', 'text-pitch-950');
+        btn.classList.add('text-slate-400', 'hover:text-white');
+      });
+      const active = document.getElementById(`admin-tab-${tab}`);
+      active.classList.remove('text-slate-400', 'hover:text-white');
+      active.classList.add('bg-emerald-500', 'text-pitch-950');
+    }
+
+    // =====================================================================
+    // MOTOR DE CÁLCULO DE ESTADÍSTICAS, TABLA Y PREMIOS
+    // =====================================================================
+    function getTeamById(id) {
+      return appState.teams.find(t => t.id === id);
+    }
+
+    function findPlayerById(playerId) {
+      for (const team of appState.teams) {
+        const player = team.players.find(p => p.id === playerId);
+        if (player) return { player, team };
+      }
+      return null;
+    }
+
+    function computePlayerStats() {
+      const statsMap = {};
+      appState.teams.forEach(team => {
+        team.players.forEach(p => {
+          statsMap[p.id] = {
+            player: p,
+            team,
+            goals: 0,
+            yellows: 0,
+            reds: 0,
+            mvps: 0,
+            matchesPlayed: 0,
+            goalsConceded: 0,
+            isSuspended: false
+          };
+        });
+      });
+
+      const relevantMatches = appState.matches.filter(m => m.status === 'FINISHED' || m.status === 'LIVE');
+
+      relevantMatches.forEach(m => {
+        const homeTeam = getTeamById(m.homeTeamId);
+        const awayTeam = getTeamById(m.awayTeamId);
+
+        if (homeTeam) {
+          homeTeam.players.forEach(p => {
+            if (statsMap[p.id]) {
+              statsMap[p.id].matchesPlayed += 1;
+              if (p.isGoalkeeper) statsMap[p.id].goalsConceded += Number(m.awayScore || 0);
+            }
+          });
+        }
+        if (awayTeam) {
+          awayTeam.players.forEach(p => {
+            if (statsMap[p.id]) {
+              statsMap[p.id].matchesPlayed += 1;
+              if (p.isGoalkeeper) statsMap[p.id].goalsConceded += Number(m.homeScore || 0);
+            }
+          });
+        }
+
+        if (m.mvpPlayerId && statsMap[m.mvpPlayerId]) {
+          statsMap[m.mvpPlayerId].mvps += 1;
+        }
+
+        (m.events || []).forEach(ev => {
+          if (!statsMap[ev.playerId]) return;
+          if (ev.type === 'GOAL') statsMap[ev.playerId].goals += 1;
+          if (ev.type === 'YELLOW') statsMap[ev.playerId].yellows += 1;
+          if (ev.type === 'RED') statsMap[ev.playerId].reds += 1;
+        });
+      });
+
+      const yellowLimit = Number(appState.tournament.yellowCardsSuspension || 2);
+      Object.values(statsMap).forEach(st => {
+        if (st.reds > 0 || (st.yellows > 0 && st.yellows % yellowLimit === 0)) {
+          st.isSuspended = true;
+        }
+      });
+
+      return statsMap;
+    }
+
+    function computeStandings() {
+      const table = {};
+      appState.teams.forEach(t => {
+        table[t.id] = {
+          team: t,
+          pj: 0, pg: 0, pe: 0, pp: 0,
+          gf: 0, gc: 0, dg: 0, pts: 0,
+          fairPlayPoints: 0 // Menor es mejor (amarilla=1, roja=3)
+        };
+      });
+
+      const countedMatches = appState.matches.filter(m => m.status === 'FINISHED' || m.status === 'LIVE');
+
+      countedMatches.forEach(m => {
+        const home = table[m.homeTeamId];
+        const away = table[m.awayTeamId];
+        if (!home || !away) return;
+
+        const hs = Number(m.homeScore || 0);
+        const as = Number(m.awayScore || 0);
+
+        home.pj += 1;
+        away.pj += 1;
+        home.gf += hs;
+        home.gc += as;
+        away.gf += as;
+        away.gc += hs;
+
+        if (hs > as) {
+          home.pg += 1;
+          home.pts += 3;
+          away.pp += 1;
+        } else if (as > hs) {
+          away.pg += 1;
+          away.pts += 3;
+          home.pp += 1;
+        } else {
+          home.pe += 1;
+          away.pe += 1;
+          home.pts += 1;
+          away.pts += 1;
+        }
+
+        (m.events || []).forEach(ev => {
+          if (table[ev.teamId]) {
+            if (ev.type === 'YELLOW') table[ev.teamId].fairPlayPoints += 1;
+            if (ev.type === 'RED') table[ev.teamId].fairPlayPoints += 3;
+          }
+        });
+      });
+
+      Object.values(table).forEach(row => {
+        row.dg = row.gf - row.gc;
+      });
+
+      const order = appState.tournament.tiebreakers;
+
+      return Object.values(table).sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+
+        for (const criterion of order) {
+          if (criterion === 'GOAL_DIFF' && b.dg !== a.dg) return b.dg - a.dg;
+          if (criterion === 'GOALS_FOR' && b.gf !== a.gf) return b.gf - a.gf;
+          if (criterion === 'FAIR_PLAY' && a.fairPlayPoints !== b.fairPlayPoints) return a.fairPlayPoints - b.fairPlayPoints;
+          if (criterion === 'HEAD_TO_HEAD') {
+            const direct = countedMatches.find(m =>
+              (m.homeTeamId === a.team.id && m.awayTeamId === b.team.id) ||
+              (m.homeTeamId === b.team.id && m.awayTeamId === a.team.id)
+            );
+            if (direct && direct.homeScore !== direct.awayScore) {
+              const winnerId = direct.homeScore > direct.awayScore ? direct.homeTeamId : direct.awayTeamId;
+              return winnerId === a.team.id ? -1 : 1;
+            }
+          }
+        }
+        return a.team.name.localeCompare(b.team.name);
+      });
+    }
+
+    // =====================================================================
+    // ROL 1: ACCIONES DEL PANEL ADMIN
+    // =====================================================================
+    function renderAdminView() {
+      const cfg = appState.tournament;
+      document.getElementById('cfg-name').value = cfg.name;
+      document.getElementById('cfg-max-teams').value = cfg.maxTeams;
+      document.getElementById('cfg-min-players').value = cfg.minPlayers;
+      document.getElementById('cfg-max-players').value = cfg.maxPlayers;
+      document.getElementById('cfg-deadline').value = cfg.registrationDeadline;
+
+      document.getElementById('cfg-half-minutes').value = cfg.halfDurationMinutes;
+      document.getElementById('cfg-clock-type').value = cfg.clockType;
+      document.getElementById('cfg-timeouts').value = cfg.timeoutsPerHalf;
+      document.getElementById('cfg-fouls-limit').value = cfg.accumulatedFoulsLimit;
+
+      document.getElementById('cfg-yellow-susp').value = cfg.yellowCardsSuspension;
+      document.getElementById('cfg-red-minutes').value = cfg.redCardPenaltyMinutes;
+
+      document.getElementById('admin-teams-count-badge').textContent = `${appState.teams.length} / ${cfg.maxTeams} equipos`;
+
+      // Render Invitaciones
+      const invitesContainer = document.getElementById('admin-invites-list');
+      invitesContainer.innerHTML = appState.invitations.map(inv => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-pitch-950 border border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-extrabold text-sky-400">${inv.token}</span>
+              ${inv.used
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400">Canjeado</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300">Disponible</span>'}
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">${inv.urbanization}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="copyInviteToken('${inv.token}')" class="px-2.5 py-1.5 rounded-lg bg-pitch-800 hover:bg-pitch-700 text-xs font-semibold text-slate-200 transition">
+              Copiar
+            </button>
+            ${!inv.used ? `
+              <button onclick="simulateOpenInvite('${inv.token}', '${inv.urbanization.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-xs font-bold transition">
+                Simular Link →
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      // Render Lista de Criterios de Desempate
+      const tbContainer = document.getElementById('tiebreakers-list');
+      tbContainer.innerHTML = cfg.tiebreakers.map((key, idx) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-pitch-950 border border-slate-800">
+          <div class="flex items-center gap-3">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+            <span class="text-xs sm:text-sm font-semibold text-white">${TIEBREAKER_LABELS[key] || key}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="moveTiebreaker(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-pitch-800 hover:bg-pitch-700 disabled:opacity-30 text-xs font-bold text-slate-200">↑</button>
+            <button onclick="moveTiebreaker(${idx}, 1)" ${idx === cfg.tiebreakers.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-pitch-800 hover:bg-pitch-700 disabled:opacity-30 text-xs font-bold text-slate-200">↓</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Selectores de Fixture
+      const teamOptions = appState.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      document.getElementById('fix-home').innerHTML = teamOptions;
+      document.getElementById('fix-away').innerHTML = teamOptions;
+      if (appState.teams.length > 1) {
+        document.getElementById('fix-away').selectedIndex = 1;
+      }
+
+      // Lista de Partidos en Admin
+      const matchesList = document.getElementById('admin-matches-list');
+      matchesList.innerHTML = appState.matches.map(m => {
+        const home = getTeamById(m.homeTeamId);
+        const away = getTeamById(m.awayTeamId);
+        const statusBadge = {
+          SCHEDULED: '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300">Programado</span>',
+          LIVE: '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-400">EN VIVO</span>',
+          FINISHED: '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-300">Finalizado</span>'
+        }[m.status];
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-pitch-950 border border-slate-800">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-mono text-slate-400">${m.scheduledTime}</span>
+              ${statusBadge}
+              <span class="text-xs text-slate-500 hidden sm:inline">• ${m.phase}</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-bold text-white">
+              <span>${home?.name || 'Local'}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-pitch-900 border border-slate-700 font-mono text-emerald-400">${m.homeScore} - ${m.awayScore}</span>
+              <span>${away?.name || 'Visitante'}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openRefereeForMatch('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold transition">
+                Mesa
+              </button>
+              <button onclick="openAdminEditMatchModal('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-pitch-800 hover:bg-pitch-700 text-slate-200 text-xs font-semibold transition">
+                Editar Acta
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveGeneralConfig() {
+      appState.tournament.name = document.getElementById('cfg-name').value.trim() || 'Torneo Futsal';
+      appState.tournament.maxTeams = Math.max(2, Number(document.getElementById('cfg-max-teams').value) || 8);
+      appState.tournament.minPlayers = Math.max(3, Number(document.getElementById('cfg-min-players').value) || 5);
+      appState.tournament.maxPlayers = Math.max(appState.tournament.minPlayers, Number(document.getElementById('cfg-max-players').value) || 12);
+      appState.tournament.registrationDeadline = document.getElementById('cfg-deadline').value;
+      saveState();
+      renderAll();
+      showToast('Configuración general guardada.');
+    }
+
+    function generateInviteToken() {
+      const urbInput = document.getElementById('new-invite-urb');
+      const urb = urbInput.value.trim();
+      if (!urb) {
+        showToast('Escribe el nombre de la urbanización para generar el token.', 'warning');
+        return;
+      }
+      if (appState.invitations.length >= appState.tournament.maxTeams) {
+        showToast('Ya alcanzaste el límite máximo de equipos configurado.', 'danger');
+        return;
+      }
+      const slug = urb.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6) || 'URB';
+      const rand = Math.floor(10 + Math.random() * 89);
+      const token = `INV-${slug}-${rand}`;
+      appState.invitations.unshift({ token, urbanization: urb, used: false, teamId: null });
+      urbInput.value = '';
+      saveState();
+      renderAdminView();
+      showToast(`Token ${token} generado para ${urb}.`);
+    }
+
+    function copyInviteToken(token) {
+      const link = `${window.location.origin}${window.location.pathname}?invite=${token}`;
+      const temp = document.createElement('textarea');
+      temp.value = `Token: ${token} | Link: ${link}`;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(`Token ${token} copiado al portapapeles.`, 'info');
+    }
+
+    function simulateOpenInvite(token, urbName) {
+      switchRole('captain');
+      document.getElementById('cap-token-input').value = token;
+      document.getElementById('cap-team-name').value = urbName.replace(/^Urb\.\s*/i, '');
+      showToast(`Token ${token} precargado en el Panel de Capitanes.`, 'info');
+    }
+
+    function saveFutsalRules() {
+      appState.tournament.halfDurationMinutes = Math.max(5, Number(document.getElementById('cfg-half-minutes').value) || 15);
+      appState.tournament.clockType = document.getElementById('cfg-clock-type').value;
+      appState.tournament.timeoutsPerHalf = Math.max(0, Number(document.getElementById('cfg-timeouts').value) || 1);
+      appState.tournament.accumulatedFoulsLimit = Math.max(3, Number(document.getElementById('cfg-fouls-limit').value) || 5);
+      saveState();
+      renderAll();
+      showToast('Reglas de futsal actualizadas en todo el sistema.');
+    }
+
+    function saveDisciplineRules() {
+      appState.tournament.yellowCardsSuspension = Math.max(1, Number(document.getElementById('cfg-yellow-susp').value) || 2);
+      appState.tournament.redCardPenaltyMinutes = Math.max(1, Number(document.getElementById('cfg-red-minutes').value) || 2);
+      saveState();
+      renderAll();
+      showToast('Reglas disciplinarias y desempate guardadas.');
+    }
+
+    function moveTiebreaker(index, direction) {
+      const arr = appState.tournament.tiebreakers;
+      const target = index + direction;
+      if (target < 0 || target >= arr.length) return;
+      [arr[index], arr[target]] = [arr[target], arr[index]];
+      saveState();
+      renderAll();
+    }
+
+    function createMatchFromAdmin() {
+      const homeId = document.getElementById('fix-home').value;
+      const awayId = document.getElementById('fix-away').value;
+      const phase = document.getElementById('fix-phase').value.trim() || 'Fase Regular';
+      const time = document.getElementById('fix-time').value || '19:00';
+
+      if (!homeId || !awayId || homeId === awayId) {
+        showToast('Selecciona dos equipos diferentes para el partido.', 'warning');
+        return;
+      }
+
+      appState.matches.push({
+        id: 'm_' + Date.now(),
+        phase,
+        scheduledTime: time,
+        status: 'SCHEDULED',
+        homeTeamId: homeId,
+        awayTeamId: awayId,
+        homeScore: 0,
+        awayScore: 0,
+        fouls: { home: 0, away: 0 },
+        timeoutsUsed: { home: 0, away: 0 },
+        mvpPlayerId: null,
+        clock: { period: 1, isRunning: false, startedAt: null, accumulatedMs: 0 },
+        events: []
+      });
+
+      saveState();
+      renderAll();
+      showToast('Partido añadido al calendario oficial.');
+    }
+
+    function autoGenerateRoundRobin() {
+      let created = 0;
+      const teams = appState.teams;
+      for (let i = 0; i < teams.length; i++) {
+        for (let j = i + 1; j < teams.length; j++) {
+          const exists = appState.matches.some(m =>
+            (m.homeTeamId === teams[i].id && m.awayTeamId === teams[j].id) ||
+            (m.homeTeamId === teams[j].id && m.awayTeamId === teams[i].id)
+          );
+          if (!exists) {
+            appState.matches.push({
+              id: 'm_' + Date.now() + '_' + created,
+              phase: 'Fase Regular',
+              scheduledTime: `${18 + created}:00`,
+              status: 'SCHEDULED',
+              homeTeamId: teams[i].id,
+              awayTeamId: teams[j].id,
+              homeScore: 0,
+              awayScore: 0,
+              fouls: { home: 0, away: 0 },
+              timeoutsUsed: { home: 0, away: 0 },
+              mvpPlayerId: null,
+              clock: { period: 1, isRunning: false, startedAt: null, accumulatedMs: 0 },
+              events: []
+            });
+            created++;
+          }
+        }
+      }
+      if (created === 0) {
+        showToast('Todos los cruces posibles ya están programados.', 'info');
+      } else {
+        saveState();
+        renderAll();
+        showToast(`Se generaron ${created} partidos nuevos automáticamente.`);
+      }
+    }
+
+    function openAdminEditMatchModal(matchId) {
+      const m = appState.matches.find(x => x.id === matchId);
+      if (!m) return;
+      const home = getTeamById(m.homeTeamId);
+      const away = getTeamById(m.awayTeamId);
+      document.getElementById('admin-edit-match-id').value = m.id;
+      document.getElementById('admin-edit-home-label').textContent = `Goles ${home?.name || 'Local'}`;
+      document.getElementById('admin-edit-away-label').textContent = `Goles ${away?.name || 'Visitante'}`;
+      document.getElementById('admin-edit-home-score').value = m.homeScore;
+      document.getElementById('admin-edit-away-score').value = m.awayScore;
+      document.getElementById('admin-edit-status').value = m.status;
+      document.getElementById('admin-edit-match-modal').classList.remove('hidden');
+    }
+
+    function closeAdminEditMatchModal() {
+      document.getElementById('admin-edit-match-modal').classList.add('hidden');
+    }
+
+    function saveAdminMatchEdit() {
+      const id = document.getElementById('admin-edit-match-id').value;
+      const m = appState.matches.find(x => x.id === id);
+      if (!m) return;
+      m.homeScore = Math.max(0, Number(document.getElementById('admin-edit-home-score').value) || 0);
+      m.awayScore = Math.max(0, Number(document.getElementById('admin-edit-away-score').value) || 0);
+      m.status = document.getElementById('admin-edit-status').value;
+      if (m.status !== 'LIVE') {
+        m.clock.isRunning = false;
+      }
+      saveState();
+      closeAdminEditMatchModal();
+      renderAll();
+      showToast('Acta del partido actualizada por el Administrador.');
+    }
+
+    // =====================================================================
+    // ROL 2: PANEL DE CAPITANES
+    // =====================================================================
+    function renderCaptainView() {
+      const selector = document.getElementById('captain-team-selector');
+      selector.innerHTML = appState.teams.map(t =>
+        `<option value="${t.id}" ${t.id === selectedCaptainTeamId ? 'selected' : ''}>${t.name} (${t.urbanization})</option>`
+      ).join('');
+
+      if (!getTeamById(selectedCaptainTeamId) && appState.teams.length > 0) {
+        selectedCaptainTeamId = appState.teams[0].id;
+      }
+
+      const team = getTeamById(selectedCaptainTeamId);
+      if (!team) return;
+
+      const closed = isRegistrationClosed();
+      const maxPlayers = appState.tournament.maxPlayers;
+      const minPlayers = appState.tournament.minPlayers;
+
+      document.getElementById('captain-roster-header').innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-pitch-950 text-sm shadow-md" style="background:${team.color}">
+            ${team.name.slice(0, 2).toUpperCase()}
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">${team.name}</h3>
+            <p class="text-xs text-slate-400">${team.urbanization} • Capitán: <strong class="text-slate-200">${team.captainName}</strong></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1 rounded-xl text-xs font-mono font-bold ${team.players.length >= minPlayers ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">
+            ${team.players.length} / ${maxPlayers} Jugadores (Mín. ${minPlayers})
+          </span>
+        </div>
+      `;
+
+      const deadlineBanner = document.getElementById('captain-deadline-banner');
+      const form = document.getElementById('captain-player-form');
+      if (closed) {
+        deadlineBanner.classList.remove('hidden');
+        form.classList.add('opacity-50', 'pointer-events-none');
+      } else {
+        deadlineBanner.classList.add('hidden');
+        form.classList.remove('opacity-50', 'pointer-events-none');
+      }
+
+      const list = document.getElementById('captain-players-list');
+      if (team.players.length === 0) {
+        list.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">Aún no hay jugadores inscritos en este equipo.</p>`;
+        return;
+      }
+
+      list.innerHTML = team.players
+        .slice()
+        .sort((a, b) => a.number - b.number)
+        .map(p => `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-lg bg-pitch-950 border border-slate-700 font-mono text-xs font-extrabold text-white flex items-center justify-center">
+                #${p.number}
+              </span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">${p.name}</span>
+                  ${p.isGoalkeeper ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Arquero</span>' : ''}
+                  ${p.isCaptain ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">Capitán ©</span>' : ''}
+                </div>
+                <span class="text-[11px] text-slate-400">${p.isGoalkeeper ? 'Elegible para premio Mejor Arquero' : 'Jugador de campo'}</span>
+              </div>
+            </div>
+            ${!closed ? `
+              <div class="flex items-center gap-1.5">
+                <button onclick="startEditPlayer('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-pitch-800 hover:bg-pitch-700 text-xs font-semibold text-slate-200">Editar</button>
+                <button onclick="deletePlayer('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-semibold text-rose-300">Eliminar</button>
+              </div>
+            ` : '<span class="text-[11px] text-slate-500 font-mono">Bloqueado</span>'}
+          </div>
+        `).join('');
+    }
+
+    function selectCaptainTeam(teamId) {
+      selectedCaptainTeamId = teamId;
+      cancelEditPlayer();
+      renderCaptainView();
+    }
+
+    function redeemCaptainToken() {
+      const tokenInput = document.getElementById('cap-token-input');
+      const teamNameInput = document.getElementById('cap-team-name');
+      const colorInput = document.getElementById('cap-team-color');
+      const capNameInput = document.getElementById('cap-captain-name');
+
+      const tokenCode = tokenInput.value.trim().toUpperCase();
+      const teamName = teamNameInput.value.trim();
+      const capName = capNameInput.value.trim();
+
+      if (!tokenCode || !teamName || !capName) {
+        showToast('Completa el token, el nombre del equipo y el nombre del capitán.', 'warning');
+        return;
+      }
+
+      const invite = appState.invitations.find(i => i.token.toUpperCase() === tokenCode);
+      if (!invite) {
+        showToast('Token inválido. Genera uno nuevo en el Panel Admin.', 'danger');
+        return;
+      }
+      if (invite.used) {
+        showToast('Este token ya fue utilizado por otro equipo.', 'danger');
+        return;
+      }
+
+      const newTeamId = 't_' + Date.now();
+      const newTeam = {
+        id: newTeamId,
+        name: teamName,
+        urbanization: invite.urbanization,
+        color: colorInput.value || '#10b981',
+        captainName: capName,
+        players: [
+          {
+            id: 'p_' + Date.now(),
+            name: capName,
+            number: 10,
+            isGoalkeeper: false,
+            isCaptain: true
+          }
+        ]
+      };
+
+      appState.teams.push(newTeam);
+      invite.used = true;
+      invite.teamId = newTeamId;
+      selectedCaptainTeamId = newTeamId;
+
+      tokenInput.value = '';
+      teamNameInput.value = '';
+      capNameInput.value = '';
+
+      saveState();
+      renderAll();
+      showToast(`¡Equipo ${teamName} registrado! Ya puedes añadir a tus jugadores.`);
+    }
+
+    function handleSavePlayer(e) {
+      e.preventDefault();
+      if (isRegistrationClosed()) {
+        showToast('El plazo de inscripción ha cerrado.', 'danger');
+        return;
+      }
+
+      const team = getTeamById(selectedCaptainTeamId);
+      if (!team) return;
+
+      const editId = document.getElementById('edit-player-id').value;
+      const name = document.getElementById('player-name-input').value.trim();
+      const number = Number(document.getElementById('player-number-input').value);
+      const isGoalkeeper = document.getElementById('player-gk-input').checked;
+      const isCaptain = document.getElementById('player-cap-input').checked;
+
+      if (!name || !number) return;
+
+      const duplicateNumber = team.players.some(p => p.number === number && p.id !== editId);
+      if (duplicateNumber) {
+        showToast(`Ya existe un jugador con el dorsal #${number} en este equipo.`, 'warning');
+        return;
+      }
+
+      if (isCaptain) {
+        team.players.forEach(p => { p.isCaptain = false; });
+        team.captainName = name;
+      }
+
+      if (editId) {
+        const player = team.players.find(p => p.id === editId);
+        if (player) {
+          player.name = name;
+          player.number = number;
+          player.isGoalkeeper = isGoalkeeper;
+          player.isCaptain = isCaptain;
+        }
+        showToast('Ficha de jugador actualizada.');
+      } else {
+        if (team.players.length >= appState.tournament.maxPlayers) {
+          showToast(`Límite máximo de ${appState.tournament.maxPlayers} jugadores alcanzado.`, 'danger');
+          return;
+        }
+        team.players.push({
+          id: 'p_' + Date.now(),
+          name,
+          number,
+          isGoalkeeper,
+          isCaptain
+        });
+        showToast(`${name} (#${number}) inscrito en ${team.name}.`);
+      }
+
+      cancelEditPlayer();
+      saveState();
+      renderAll();
+    }
+
+    function startEditPlayer(playerId) {
+      const team = getTeamById(selectedCaptainTeamId);
+      const player = team?.players.find(p => p.id === playerId);
+      if (!player) return;
+
+      document.getElementById('edit-player-id').value = player.id;
+      document.getElementById('player-name-input').value = player.name;
+      document.getElementById('player-number-input').value = player.number;
+      document.getElementById('player-gk-input').checked = player.isGoalkeeper;
+      document.getElementById('player-cap-input').checked = player.isCaptain;
+      document.getElementById('player-submit-btn').textContent = 'Guardar';
+      document.getElementById('player-cancel-edit-btn').classList.remove('hidden');
+    }
+
+    function cancelEditPlayer() {
+      document.getElementById('edit-player-id').value = '';
+      document.getElementById('player-name-input').value = '';
+      document.getElementById('player-number-input').value = '';
+      document.getElementById('player-gk-input').checked = false;
+      document.getElementById('player-cap-input').checked = false;
+      document.getElementById('player-submit-btn').textContent = '+ Añadir';
+      document.getElementById('player-cancel-edit-btn').classList.add('hidden');
+    }
+
+    function deletePlayer(playerId) {
+      if (isRegistrationClosed()) return;
+      const team = getTeamById(selectedCaptainTeamId);
+      if (!team) return;
+      team.players = team.players.filter(p => p.id !== playerId);
+      saveState();
+      renderAll();
+      showToast('Jugador eliminado de la plantilla.', 'info');
+    }
+
+    // =====================================================================
+    // ROL 3: VISTA DE JUGADORES
+    // =====================================================================
+    function renderPlayersDirectory() {
+      const filterSelect = document.getElementById('players-filter-team');
+      const prevVal = filterSelect.value || 'ALL';
+      filterSelect.innerHTML = `<option value="ALL">Todos los equipos (${appState.teams.length})</option>` +
+        appState.teams.map(t => `<option value="${t.id}" ${t.id === prevVal ? 'selected' : ''}>${t.name}</option>`).join('');
+
+      const selectedTeam = filterSelect.value;
+      const query = document.getElementById('players-search-input').value.trim().toLowerCase();
+      const statsMap = computePlayerStats();
+
+      const filtered = Object.values(statsMap).filter(item => {
+        if (selectedTeam !== 'ALL' && item.team.id !== selectedTeam) return false;
+        if (query) {
+          const matchName = item.player.name.toLowerCase().includes(query);
+          const matchNum = String(item.player.number) === query;
+          if (!matchName && !matchNum) return false;
+        }
+        return true;
+      });
+
+      const grid = document.getElementById('players-directory-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-pitch-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">No se encontraron jugadores con ese filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const nextMatch = appState.matches.find(m =>
+          (m.status === 'SCHEDULED' || m.status === 'LIVE') &&
+          (m.homeTeamId === item.team.id || m.awayTeamId === item.team.id)
+        );
+        let nextMatchText = 'Sin partidos pendientes';
+        if (nextMatch) {
+          const rivalId = nextMatch.homeTeamId === item.team.id ? nextMatch.awayTeamId : nextMatch.homeTeamId;
+          const rival = getTeamById(rivalId);
+          nextMatchText = `${nextMatch.status === 'LIVE' ? 'EN VIVO vs' : nextMatch.scheduledTime + ' vs'} ${rival?.name || 'Rival'}`;
+        }
+
+        return `
+          <div class="bg-pitch-900 border ${item.isSuspended ? 'border-rose-500/50' : 'border-slate-800'} rounded-2xl p-4 space-y-3.5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center font-mono font-black text-base text-pitch-950 shadow" style="background:${item.team.color}">
+                  #${item.player.number}
+                </div>
+                <div>
+                  <h4 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                    ${item.player.name}
+                    ${item.player.isCaptain ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">©</span>' : ''}
+                  </h4>
+                  <p class="text-xs text-slate-400">${item.team.name} • ${item.player.isGoalkeeper ? 'Arquero 🧤' : 'Campo'}</p>
+                </div>
+              </div>
+              ${item.isSuspended
+                ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40">SUSPENDIDO</span>'
+                : '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ACTIVO</span>'}
+            </div>
+
+            <!-- Métricas Individuales -->
+            <div class="grid grid-cols-4 gap-2 bg-pitch-950 rounded-xl p-2.5 border border-slate-800/80 text-center">
+              <div>
+                <div class="text-base font-mono font-extrabold text-emerald-400">${item.goals}</div>
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Goles</div>
+              </div>
+              <div>
+                <div class="text-base font-mono font-extrabold text-amber-400">${item.yellows}</div>
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Amarillas</div>
+              </div>
+              <div>
+                <div class="text-base font-mono font-extrabold text-rose-400">${item.reds}</div>
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Rojas</div>
+              </div>
+              <div>
+                <div class="text-base font-mono font-extrabold text-purple-400">${item.mvps}</div>
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">MVPs</div>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-800/70">
+              <span>Próximo juego:</span>
+              <span class="font-semibold text-slate-200">${nextMatchText}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // ROL 4: CONSOLA DE ÁRBITRO / MESA TÉCNICA DUAL
+    // =====================================================================
+    function openRefereeForMatch(matchId) {
+      selectedRefereeMatchId = matchId;
+      switchRole('referee');
+    }
+
+    function selectRefereeMatch(matchId) {
+      selectedRefereeMatchId = matchId;
+      renderRefereeView();
+    }
+
+    function switchRefereeOperator(op) {
+      currentRefereeOperator = op;
+      const clockBtn = document.getElementById('op-btn-clock');
+      const eventsBtn = document.getElementById('op-btn-events');
+      const clockPanel = document.getElementById('referee-panel-clock');
+      const eventsPanel = document.getElementById('referee-panel-events');
+
+      if (op === 'clock') {
+        clockBtn.className = 'py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-amber-500 text-pitch-950 shadow-lg shadow-amber-500/20';
+        eventsBtn.className = 'py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white';
+        clockPanel.classList.remove('hidden');
+        eventsPanel.classList.add('hidden');
+      } else {
+        eventsBtn.className = 'py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-emerald-500 text-pitch-950 shadow-lg shadow-emerald-500/20';
+        clockBtn.className = 'py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-400 hover:text-white';
+        eventsPanel.classList.remove('hidden');
+        clockPanel.classList.add('hidden');
+      }
+    }
+
+    function renderRefereeView() {
+      const selector = document.getElementById('referee-match-selector');
+      selector.innerHTML = appState.matches.map(m => {
+        const h = getTeamById(m.homeTeamId);
+        const a = getTeamById(m.awayTeamId);
+        const tag = m.status === 'LIVE' ? '🔴 EN VIVO' : (m.status === 'FINISHED' ? '✅ FIN' : '🕒 PROG');
+        return `<option value="${m.id}" ${m.id === selectedRefereeMatchId ? 'selected' : ''}>${tag} • ${h?.name} vs ${a?.name} (${m.phase})</option>`;
+      }).join('');
+
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId) || appState.matches[0];
+      if (!match) return;
+      selectedRefereeMatchId = match.id;
+
+      const home = getTeamById(match.homeTeamId);
+      const away = getTeamById(match.awayTeamId);
+      const foulLimit = appState.tournament.accumulatedFoulsLimit;
+      const homeFreeKickAlert = match.fouls.home >= foulLimit;
+      const awayFreeKickAlert = match.fouls.away >= foulLimit;
+
+      // Marcador de Mesa Técnica
+      document.getElementById('referee-scoreboard-header').innerHTML = `
+        <div class="grid grid-cols-3 items-center gap-2 text-center">
+          <!-- Local -->
+          <div class="space-y-1.5">
+            <div class="w-11 h-11 mx-auto rounded-2xl flex items-center justify-center font-black text-pitch-950 text-sm" style="background:${home?.color || '#10b981'}">${home?.name.slice(0,2).toUpperCase()}</div>
+            <h3 class="text-sm sm:text-lg font-extrabold text-white truncate">${home?.name}</h3>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${homeFreeKickAlert ? 'bg-rose-500 text-white animate-pulse' : 'bg-pitch-950 text-slate-300 border border-slate-800'}">
+              Faltas: ${match.fouls.home} / ${foulLimit}
+            </div>
+            ${homeFreeKickAlert ? '<div class="text-[10px] font-black text-rose-400 uppercase tracking-wider">⚠ Tiro Libre Sin Barrera</div>' : ''}
+          </div>
+
+          <!-- Centro: Marcador & Reloj -->
+          <div class="space-y-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pitch-950 border border-slate-700 text-amber-300">
+              ${match.status === 'FINISHED' ? 'FINALIZADO' : `${match.clock.period}° TIEMPO`}
+            </span>
+            <div class="text-3xl sm:text-5xl font-mono font-black text-white tracking-tight">
+              ${match.homeScore} <span class="text-slate-600">:</span> ${match.awayScore}
+            </div>
+            <div id="ref-live-clock-display" class="inline-block px-4 py-1.5 rounded-xl bg-pitch-950 border border-emerald-500/40 font-mono text-xl sm:text-2xl font-extrabold text-emerald-400">
+              ${formatClockMMSS(getMatchElapsedMs(match))}
+            </div>
+          </div>
+
+          <!-- Visitante -->
+          <div class="space-y-1.5">
+            <div class="w-11 h-11 mx-auto rounded-2xl flex items-center justify-center font-black text-pitch-950 text-sm" style="background:${away?.color || '#0ea5e9'}">${away?.name.slice(0,2).toUpperCase()}</div>
+            <h3 class="text-sm sm:text-lg font-extrabold text-white truncate">${away?.name}</h3>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${awayFreeKickAlert ? 'bg-rose-500 text-white animate-pulse' : 'bg-pitch-950 text-slate-300 border border-slate-800'}">
+              Faltas: ${match.fouls.away} / ${foulLimit}
+            </div>
+            ${awayFreeKickAlert ? '<div class="text-[10px] font-black text-rose-400 uppercase tracking-wider">⚠ Tiro Libre Sin Barrera</div>' : ''}
+          </div>
+        </div>
+      `;
+
+      // Controles Operador 1 (Reloj)
+      document.getElementById('ref-clock-type-label').textContent =
+        `${appState.tournament.halfDurationMinutes} min/tiempo • ${appState.tournament.clockType === 'STOPPAGE' ? 'Cronometrado' : 'Corrido'}`;
+
+      const toggleBtn = document.getElementById('btn-clock-toggle');
+      if (match.clock.isRunning) {
+        toggleBtn.innerHTML = '⏸ Pausar Cronómetro';
+        toggleBtn.className = 'col-span-2 py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-pitch-950 font-black text-base transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2';
+      } else {
+        toggleBtn.innerHTML = '▶ Iniciar Cronómetro';
+        toggleBtn.className = 'col-span-2 py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-black text-base transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2';
+      }
+
+      const maxTimeouts = appState.tournament.timeoutsPerHalf;
+      document.getElementById('ref-timeouts-rule').textContent = `Máx. ${maxTimeouts} por tiempo`;
+      document.getElementById('ref-timeouts-controls').innerHTML = `
+        <button onclick="requestTeamTimeout('home')" class="p-3 rounded-xl bg-pitch-900 hover:bg-pitch-800 border border-slate-700 flex items-center justify-between text-xs font-bold text-white">
+          <span>Timeout ${home?.name}</span>
+          <span class="font-mono text-amber-400">${match.timeoutsUsed.home} / ${maxTimeouts} usados</span>
+        </button>
+        <button onclick="requestTeamTimeout('away')" class="p-3 rounded-xl bg-pitch-900 hover:bg-pitch-800 border border-slate-700 flex items-center justify-between text-xs font-bold text-white">
+          <span>Timeout ${away?.name}</span>
+          <span class="font-mono text-amber-400">${match.timeoutsUsed.away} / ${maxTimeouts} usados</span>
+        </button>
+      `;
+
+      // Controles Operador 2 (Eventos táctiles grandes)
+      document.getElementById('referee-events-controls').innerHTML = [
+        { side: 'home', team: home, fouls: match.fouls.home, alert: homeFreeKickAlert },
+        { side: 'away', team: away, fouls: match.fouls.away, alert: awayFreeKickAlert }
+      ].map(item => `
+        <div class="bg-pitch-900 border ${item.alert ? 'border-rose-500/60' : 'border-slate-800'} rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3.5 h-3.5 rounded-full" style="background:${item.team?.color}"></span>
+              <h4 class="text-base font-extrabold text-white">${item.team?.name}</h4>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-1 rounded-lg ${item.alert ? 'bg-rose-500 text-white font-black' : 'bg-pitch-950 text-slate-300'}">
+              Faltas: ${item.fouls}/${foulLimit}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openEventPlayerModal('${item.team?.id}', 'GOAL')" class="py-4 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-black text-sm transition shadow-md flex flex-col items-center justify-center gap-1">
+              <span class="text-lg">⚽</span>
+              <span>+ GOL</span>
+            </button>
+            <button onclick="registerTeamFoul('${item.side}')" class="py-4 px-3 rounded-xl bg-pitch-800 hover:bg-pitch-700 border border-slate-700 text-white font-extrabold text-sm transition flex flex-col items-center justify-center gap-1">
+              <span class="text-lg">🛑</span>
+              <span>+ FALTA ACUM.</span>
+            </button>
+            <button onclick="openEventPlayerModal('${item.team?.id}', 'YELLOW')" class="py-3.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+              <span class="w-3.5 h-4.5 rounded-xs bg-amber-400 inline-block"></span>
+              <span>Tarjeta Amarilla</span>
+            </button>
+            <button onclick="openEventPlayerModal('${item.team?.id}', 'RED')" class="py-3.5 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+              <span class="w-3.5 h-4.5 rounded-xs bg-rose-500 inline-block"></span>
+              <span>Tarjeta Roja</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Timeline de eventos en mesa técnica
+      const timeline = document.getElementById('referee-events-timeline');
+      if (!match.events || match.events.length === 0) {
+        timeline.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Sin eventos registrados en este partido aún.</p>`;
+      } else {
+        timeline.innerHTML = match.events.slice().reverse().map(ev => {
+          const found = findPlayerById(ev.playerId);
+          const icon = ev.type === 'GOAL' ? '⚽ Gol' : (ev.type === 'YELLOW' ? '🟨 Amarilla' : '🟥 Roja');
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-pitch-950 border border-slate-800 text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono font-bold text-emerald-400">${ev.minute}'</span>
+                <span class="font-bold text-white">${icon}</span>
+                <span class="text-slate-300">${found?.player?.name || 'Jugador'} (#${found?.player?.number || '?'})</span>
+                <span class="text-slate-500">• ${found?.team?.name || ''}</span>
+              </div>
+              <button onclick="undoMatchEvent('${ev.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold">
+                Deshacer
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleMatchClock() {
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+
+      if (match.status === 'FINISHED') {
+        showToast('Este partido ya está finalizado.', 'warning');
+        return;
+      }
+
+      if (match.clock.isRunning) {
+        match.clock.accumulatedMs += (Date.now() - match.clock.startedAt);
+        match.clock.startedAt = null;
+        match.clock.isRunning = false;
+        showToast('Cronómetro pausado.', 'info');
+      } else {
+        match.status = 'LIVE';
+        match.clock.startedAt = Date.now();
+        match.clock.isRunning = true;
+        showToast('Cronómetro en marcha • Partido EN VIVO.');
+      }
+      saveState();
+      renderAll();
+    }
+
+    function switchMatchPeriod() {
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+      match.clock.isRunning = false;
+      match.clock.startedAt = null;
+      match.clock.accumulatedMs = 0;
+      match.clock.period = match.clock.period === 1 ? 2 : 1;
+      // En futsal las faltas acumuladas y timeouts se reinician en el 2do tiempo
+      match.fouls = { home: 0, away: 0 };
+      match.timeoutsUsed = { home: 0, away: 0 };
+      saveState();
+      renderAll();
+      showToast(`Cambiado a ${match.clock.period}° Tiempo (faltas acumuladas reiniciadas).`, 'info');
+    }
+
+    function requestTeamTimeout(side) {
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+      const limit = appState.tournament.timeoutsPerHalf;
+      if (match.timeoutsUsed[side] >= limit) {
+        showToast('Este equipo ya agotó sus tiempos muertos en este periodo.', 'warning');
+        return;
+      }
+      match.timeoutsUsed[side] += 1;
+      if (match.clock.isRunning) {
+        match.clock.accumulatedMs += (Date.now() - match.clock.startedAt);
+        match.clock.startedAt = null;
+        match.clock.isRunning = false;
+      }
+      saveState();
+      renderAll();
+      showToast('Tiempo muerto concedido. Reloj detenido.', 'info');
+    }
+
+    function registerTeamFoul(side) {
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+      if (match.status === 'SCHEDULED') match.status = 'LIVE';
+      match.fouls[side] += 1;
+      if (appState.tournament.clockType === 'STOPPAGE' && match.clock.isRunning) {
+        match.clock.accumulatedMs += (Date.now() - match.clock.startedAt);
+        match.clock.startedAt = null;
+        match.clock.isRunning = false;
+      }
+      saveState();
+      renderAll();
+      const limit = appState.tournament.accumulatedFoulsLimit;
+      if (match.fouls[side] >= limit) {
+        showToast('¡LÍMITE ALCANZADO! Tiro libre directo sin barrera.', 'danger');
+      } else {
+        showToast(`Falta acumulada registrada (${match.fouls[side]}/${limit}).`, 'warning');
+      }
+    }
+
+    function openEventPlayerModal(teamId, type) {
+      const team = getTeamById(teamId);
+      if (!team) return;
+      pendingEventContext = { teamId, type };
+
+      const badge = document.getElementById('modal-event-badge');
+      const title = document.getElementById('modal-event-title');
+      if (type === 'GOAL') {
+        badge.className = 'text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400';
+        badge.textContent = '⚽ Registrar Gol';
+      } else if (type === 'YELLOW') {
+        badge.className = 'text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300';
+        badge.textContent = '🟨 Tarjeta Amarilla';
+      } else {
+        badge.className = 'text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300';
+        badge.textContent = `🟥 Tarjeta Roja (${appState.tournament.redCardPenaltyMinutes} min inferioridad)`;
+      }
+      title.textContent = `${team.name} — Toca el jugador`;
+
+      const list = document.getElementById('modal-event-players-list');
+      list.innerHTML = team.players.slice().sort((a, b) => a.number - b.number).map(p => `
+        <button onclick="confirmMatchPlayerEvent('${p.id}')" class="w-full p-3 rounded-xl bg-pitch-950 hover:bg-pitch-800 border border-slate-800 flex items-center justify-between text-left transition">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-lg bg-pitch-900 border border-slate-700 font-mono text-xs font-black text-white flex items-center justify-center">#${p.number}</span>
+            <span class="text-sm font-bold text-white">${p.name}</span>
+          </div>
+          <span class="text-xs text-slate-400">${p.isGoalkeeper ? 'Arquero 🧤' : 'Jugador'}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('event-player-modal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-player-modal').classList.add('hidden');
+      pendingEventContext = null;
+    }
+
+    function confirmMatchPlayerEvent(playerId) {
+      if (!pendingEventContext) return;
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+
+      const { teamId, type } = pendingEventContext;
+      if (match.status === 'SCHEDULED') match.status = 'LIVE';
+
+      const minute = getCurrentMatchMinute(match);
+      match.events.push({
+        id: 'ev_' + Date.now(),
+        type,
+        teamId,
+        playerId,
+        minute,
+        period: match.clock.period
+      });
+
+      if (type === 'GOAL') {
+        if (match.homeTeamId === teamId) match.homeScore += 1;
+        if (match.awayTeamId === teamId) match.awayScore += 1;
+      }
+
+      const found = findPlayerById(playerId);
+      closeEventModal();
+      saveState();
+      renderAll();
+
+      const actionLabel = type === 'GOAL' ? '⚽ Gol' : (type === 'YELLOW' ? '🟨 Amarilla' : '🟥 Roja');
+      showToast(`${actionLabel} registrado para ${found?.player?.name} (Min ${minute}').`);
+    }
+
+    function undoMatchEvent(eventId) {
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+      const ev = match.events.find(e => e.id === eventId);
+      if (!ev) return;
+
+      if (ev.type === 'GOAL') {
+        if (match.homeTeamId === ev.teamId) match.homeScore = Math.max(0, match.homeScore - 1);
+        if (match.awayTeamId === ev.teamId) match.awayScore = Math.max(0, match.awayScore - 1);
+      }
+      match.events = match.events.filter(e => e.id !== eventId);
+      saveState();
+      renderAll();
+      showToast('Evento revertido correctamente.', 'info');
+    }
+
+    function openFinishMatchModal() {
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+      const home = getTeamById(match.homeTeamId);
+      const away = getTeamById(match.awayTeamId);
+
+      const select = document.getElementById('finish-mvp-select');
+      const allPlayers = [
+        ...(home?.players || []).map(p => ({ p, team: home })),
+        ...(away?.players || []).map(p => ({ p, team: away }))
+      ];
+
+      select.innerHTML = `<option value="">-- Selecciona al MVP del encuentro --</option>` +
+        allPlayers.map(item =>
+          `<option value="${item.p.id}" ${match.mvpPlayerId === item.p.id ? 'selected' : ''}>#${item.p.number} ${item.p.name} (${item.team.name})</option>`
+        ).join('');
+
+      document.getElementById('finish-match-modal').classList.remove('hidden');
+    }
+
+    function closeFinishMatchModal() {
+      document.getElementById('finish-match-modal').classList.add('hidden');
+    }
+
+    function confirmFinishMatch() {
+      const mvpId = document.getElementById('finish-mvp-select').value;
+      if (!mvpId) {
+        showToast('Debes seleccionar un MVP para poder cerrar el partido.', 'warning');
+        return;
+      }
+      const match = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      if (!match) return;
+
+      if (match.clock.isRunning) {
+        match.clock.accumulatedMs += (Date.now() - match.clock.startedAt);
+        match.clock.startedAt = null;
+        match.clock.isRunning = false;
+      }
+      match.status = 'FINISHED';
+      match.mvpPlayerId = mvpId;
+
+      saveState();
+      closeFinishMatchModal();
+      renderAll();
+      showToast('🏁 Partido finalizado y acta oficial cerrada.');
+    }
+
+    // =====================================================================
+    // ROL 5: VISTA PÚBLICA / VISORES
+    // =====================================================================
+    function renderPublicView() {
+      const liveMatch = appState.matches.find(m => m.status === 'LIVE') || appState.matches[0];
+      const hero = document.getElementById('public-live-hero');
+
+      if (liveMatch) {
+        const home = getTeamById(liveMatch.homeTeamId);
+        const away = getTeamById(liveMatch.awayTeamId);
+        const foulLimit = appState.tournament.accumulatedFoulsLimit;
+        const recentEvents = (liveMatch.events || []).slice(-4).reverse();
+
+        hero.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              ${liveMatch.status === 'LIVE'
+                ? '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-500 text-pitch-950"><span class="w-2 h-2 rounded-full bg-pitch-950 animate-ping"></span> EN VIVO AHORA</span>'
+                : '<span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">PARTIDO DESTACADO</span>'}
+              <span class="text-xs font-semibold text-slate-400">${liveMatch.phase} • ${liveMatch.scheduledTime}</span>
+            </div>
+            <span class="text-xs font-mono text-emerald-400">Faltas límite: ${foulLimit} por tiempo</span>
+          </div>
+
+          <div class="grid grid-cols-3 items-center gap-3 text-center my-2">
+            <!-- Local -->
+            <div class="space-y-2">
+              <div class="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl flex items-center justify-center font-black text-pitch-950 text-lg sm:text-xl shadow-lg" style="background:${home?.color}">
+                ${home?.name.slice(0,2).toUpperCase()}
+              </div>
+              <h3 class="text-sm sm:text-xl font-extrabold text-white">${home?.name}</h3>
+              <div class="flex flex-wrap justify-center gap-1.5 text-[11px] font-mono">
+                <span class="px-2 py-0.5 rounded bg-pitch-950/90 border ${liveMatch.fouls.home >= foulLimit ? 'border-rose-500 text-rose-400 font-bold' : 'border-slate-800 text-slate-400'}">
+                  Faltas: ${liveMatch.fouls.home}/${foulLimit}
+                </span>
+                <span class="px-2 py-0.5 rounded bg-pitch-950/90 border border-slate-800 text-slate-400">
+                  TO: ${liveMatch.timeoutsUsed.home}/${appState.tournament.timeoutsPerHalf}
+                </span>
+              </div>
+            </div>
+
+            <!-- Marcador & Cronómetro -->
+            <div class="space-y-2">
+              <div class="text-xs font-bold uppercase tracking-widest text-emerald-400">
+                ${liveMatch.status === 'FINISHED' ? 'Final' : `${liveMatch.clock.period}° Tiempo`}
+              </div>
+              <div class="text-4xl sm:text-6xl font-mono font-black text-white tracking-tight">
+                ${liveMatch.homeScore} - ${liveMatch.awayScore}
+              </div>
+              <div id="public-live-clock" class="inline-block px-4 py-1 rounded-xl bg-pitch-950 border border-emerald-500/40 font-mono text-lg sm:text-2xl font-extrabold text-emerald-400">
+                ${formatClockMMSS(getMatchElapsedMs(liveMatch))}
+              </div>
+            </div>
+
+            <!-- Visitante -->
+            <div class="space-y-2">
+              <div class="w-14 h-14 sm:w-16 sm:h-16 mx-auto rounded-2xl flex items-center justify-center font-black text-pitch-950 text-lg sm:text-xl shadow-lg" style="background:${away?.color}">
+                ${away?.name.slice(0,2).toUpperCase()}
+              </div>
+              <h3 class="text-sm sm:text-xl font-extrabold text-white">${away?.name}</h3>
+              <div class="flex flex-wrap justify-center gap-1.5 text-[11px] font-mono">
+                <span class="px-2 py-0.5 rounded bg-pitch-950/90 border ${liveMatch.fouls.away >= foulLimit ? 'border-rose-500 text-rose-400 font-bold' : 'border-slate-800 text-slate-400'}">
+                  Faltas: ${liveMatch.fouls.away}/${foulLimit}
+                </span>
+                <span class="px-2 py-0.5 rounded bg-pitch-950/90 border border-slate-800 text-slate-400">
+                  TO: ${liveMatch.timeoutsUsed.away}/${appState.tournament.timeoutsPerHalf}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Línea de Tiempo de Eventos -->
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-2">
+            ${recentEvents.length === 0
+              ? '<span class="text-xs text-slate-500">Sin goles ni tarjetas registradas aún en este encuentro.</span>'
+              : recentEvents.map(ev => {
+                  const found = findPlayerById(ev.playerId);
+                  const badge = ev.type === 'GOAL' ? '⚽' : (ev.type === 'YELLOW' ? '🟨' : '🟥');
+                  return `<span class="px-3 py-1 rounded-full bg-pitch-950/90 border border-slate-800 text-xs text-slate-200 flex items-center gap-1.5">
+                    <strong class="font-mono text-emerald-400">${ev.minute}'</strong> ${badge} <span>${found?.player?.name || ''}</span>
+                  </span>`;
+                }).join('')}
+          </div>
+        `;
+      }
+
+      // Tabla de Posiciones
+      const standings = computeStandings();
+      document.getElementById('public-tiebreaker-hint').textContent =
+        'Desempate: ' + appState.tournament.tiebreakers.map(k => TIEBREAKER_LABELS[k]).join(' → ');
+
+      document.getElementById('public-standings-body').innerHTML = standings.map((row, idx) => `
+        <tr class="hover:bg-pitch-850/60 transition">
+          <td class="py-3 px-2 font-mono font-extrabold ${idx < 2 ? 'text-emerald-400' : 'text-slate-400'}">${idx + 1}</td>
+          <td class="py-3 px-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${row.team.color}"></span>
+              <div>
+                <div class="font-bold text-white">${row.team.name}</div>
+                <div class="text-[10px] text-slate-400 hidden sm:block">${row.team.urbanization}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-1.5 text-center font-mono text-slate-300">${row.pj}</td>
+          <td class="py-3 px-1.5 text-center font-mono text-slate-300">${row.pg}</td>
+          <td class="py-3 px-1.5 text-center font-mono text-slate-300">${row.pe}</td>
+          <td class="py-3 px-1.5 text-center font-mono text-slate-300">${row.pp}</td>
+          <td class="py-3 px-1.5 text-center font-mono text-slate-400 hidden sm:table-cell">${row.gf}</td>
+          <td class="py-3 px-1.5 text-center font-mono text-slate-400 hidden sm:table-cell">${row.gc}</td>
+          <td class="py-3 px-1.5 text-center font-mono font-semibold ${row.dg > 0 ? 'text-emerald-400' : (row.dg < 0 ? 'text-rose-400' : 'text-slate-400')}">
+            ${row.dg > 0 ? '+' + row.dg : row.dg}
+          </td>
+          <td class="py-3 px-2 text-center font-mono font-black text-base text-emerald-400">${row.pts}</td>
+        </tr>
+      `).join('');
+
+      // Feed de Próximos Partidos y Resultados
+      document.getElementById('public-matches-feed').innerHTML = appState.matches.map(m => {
+        const home = getTeamById(m.homeTeamId);
+        const away = getTeamById(m.awayTeamId);
+        const mvp = m.mvpPlayerId ? findPlayerById(m.mvpPlayerId) : null;
+        return `
+          <div class="p-3.5 rounded-xl bg-pitch-950 border ${m.status === 'LIVE' ? 'border-emerald-500/50' : 'border-slate-800'} space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-400 font-semibold">${m.phase} • ${m.scheduledTime}</span>
+              ${m.status === 'LIVE'
+                ? '<span class="text-emerald-400 font-extrabold">● EN VIVO</span>'
+                : (m.status === 'FINISHED' ? '<span class="text-slate-400 font-bold">Finalizado</span>' : '<span class="text-sky-400 font-bold">Próximo</span>')}
+            </div>
+            <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-white">
+              <span class="truncate max-w-[38%]">${home?.name}</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-pitch-900 border border-slate-800 font-mono text-emerald-400">
+                ${m.status === 'SCHEDULED' ? 'VS' : `${m.homeScore} - ${m.awayScore}`}
+              </span>
+              <span class="truncate max-w-[38%] text-right">${away?.name}</span>
+            </div>
+            ${mvp ? `<div class="text-[11px] text-purple-300 pt-1 border-t border-slate-800/80">⭐ MVP: <strong>${mvp.player.name}</strong></div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Premios y Rankings Automáticos
+      const playerStats = Object.values(computePlayerStats());
+      const topScorers = playerStats.slice().sort((a, b) => b.goals - a.goals).slice(0, 3);
+      const topKeepers = playerStats
+        .filter(s => s.player.isGoalkeeper && s.matchesPlayed > 0)
+        .sort((a, b) => (a.goalsConceded / a.matchesPlayed) - (b.goalsConceded / b.matchesPlayed))
+        .slice(0, 3);
+      const topMvps = playerStats.slice().sort((a, b) => b.mvps - a.mvps).slice(0, 3);
+
+      document.getElementById('public-awards-grid').innerHTML = `
+        <!-- PICHICHI -->
+        <div class="bg-pitch-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">⚽ Pichichi (Goleadores)</span>
+          </div>
+          <div class="space-y-2">
+            ${topScorers.map((s, i) => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-pitch-950 border border-slate-800/80 text-xs">
+                <div>
+                  <span class="font-mono font-bold text-slate-400 mr-1.5">${i + 1}.</span>
+                  <strong class="text-white">${s.player.name}</strong>
+                  <span class="text-slate-500 block sm:inline sm:ml-1">(${s.team.name})</span>
+                </div>
+                <span class="font-mono font-black text-sm text-emerald-400">${s.goals} goles</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- MEJOR ARQUERO -->
+        <div class="bg-pitch-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">🧤 Valla Menos Vencida</span>
+          </div>
+          <div class="space-y-2">
+            ${topKeepers.length === 0 ? '<p class="text-xs text-slate-500">Sin datos de arqueros aún.</p>' : topKeepers.map((s, i) => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-pitch-950 border border-slate-800/80 text-xs">
+                <div>
+                  <span class="font-mono font-bold text-slate-400 mr-1.5">${i + 1}.</span>
+                  <strong class="text-white">${s.player.name}</strong>
+                  <span class="text-slate-500 block sm:inline sm:ml-1">(${s.team.name})</span>
+                </div>
+                <span class="font-mono font-black text-sm text-amber-400">${s.goalsConceded} GC (${s.matchesPlayed} PJ)</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- MVP DEL TORNEO -->
+        <div class="bg-pitch-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-purple-400">⭐ MVP del Torneo</span>
+          </div>
+          <div class="space-y-2">
+            ${topMvps.map((s, i) => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-pitch-950 border border-slate-800/80 text-xs">
+                <div>
+                  <span class="font-mono font-bold text-slate-400 mr-1.5">${i + 1}.</span>
+                  <strong class="text-white">${s.player.name}</strong>
+                  <span class="text-slate-500 block sm:inline sm:ml-1">(${s.team.name})</span>
+                </div>
+                <span class="font-mono font-black text-sm text-purple-400">${s.mvps} MVPs</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =====================================================================
+    // RENDER GLOBAL Y LOOP DE CRONÓMETRO EN VIVO
+    // =====================================================================
+    function renderAll() {
+      document.getElementById('header-tournament-name').textContent = appState.tournament.name;
+
+      const simBadge = document.getElementById('sim-date-badge');
+      if (appState.simulatedNow) {
+        simBadge.textContent = appState.simulatedNow.replace('T', ' ');
+      } else {
+        simBadge.textContent = 'Tiempo Real';
+      }
+
+      renderAdminView();
+      renderCaptainView();
+      renderPlayersDirectory();
+      renderRefereeView();
+      renderPublicView();
+    }
+
+    // Actualiza visualmente los cronómetros cada 250ms sin re-renderizar todo el DOM
+    setInterval(() => {
+      const refMatch = appState.matches.find(m => m.id === selectedRefereeMatchId);
+      const refClockEl = document.getElementById('ref-live-clock-display');
+      if (refMatch && refClockEl) {
+        refClockEl.textContent = formatClockMMSS(getMatchElapsedMs(refMatch));
+      }
+
+      const liveHeroMatch = appState.matches.find(m => m.status === 'LIVE') || appState.matches[0];
+      const pubClockEl = document.getElementById('public-live-clock');
+      if (liveHeroMatch && pubClockEl) {
+        pubClockEl.textContent = formatClockMMSS(getMatchElapsedMs(liveHeroMatch));
+      }
+    }, 250);
+
+    // Inicialización al cargar la página
+    window.addEventListener('DOMContentLoaded', () => {
+      switchRole('admin');
+      switchAdminTab('general');
+      switchRefereeOperator('clock');
+
+      // Soporte si se abre con ?invite=TOKEN en la URL
+      const params = new URLSearchParams(window.location.search);
+      const inviteParam = params.get('invite');
+      if (inviteParam) {
+        switchRole('captain');
+        document.getElementById('cap-token-input').value = inviteParam;
+      }
+    });
+  </script>
+</body>
+</html>
