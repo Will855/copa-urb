@@ -1,0 +1,318 @@
+#!/usr/bin/env bash
+#
+# Despliegue reproducible de FutsalPro (Copa Inter-Urb) en un box de Instabox.
+#
+# Que hace, en orden:
+#   1. Sube el repositorio al box (solo ficheros versionados por git).
+#   2. Publica el puerto del web y obtiene su URL publica.
+#   3. Genera el .env de produccion EN EL BOX (secretos incluidos; nunca se
+#      imprimen ni se guardan en esta maquina).
+#   4. Levanta el stack: docker compose -f docker-compose.prod.yml up -d --build
+#   5. Comprueba /healthz y /readyz de la API y que el web responde.
+#
+# Es idempotente: se puede volver a ejecutar. Los secretos ya presentes en el
+# .env del box se reutilizan (no se regeneran) salvo FORCE_ROTATE_SECRETS=1, y
+# publicar de nuevo un puerto conserva su URL.
+#
+# Uso:
+#   BOX=mi-box ./scripts/deploy-instabox.sh
+#   ./scripts/deploy-instabox.sh mi-box
+#
+# Variables (todas opcionales salvo BOX):
+#   BOX                   nombre o id del box de Instabox (obligatorio)
+#   REMOTE_DIR            directorio en el box        (por defecto /data/home/copa-urb)
+#   WEB_PORT              puerto del web en el box   (8080)
+#   API_PORT              puerto de la API en el box (8081)
+#   PUBLISH_API           1 = publicar tambien el puerto de la API (0)
+#   VITE_API_URL          URL de la API para el navegador; por defecto, la URL
+#                         publica del web (mismo origen: nginx hace proxy de
+#                         /api y /ws). Si se cambia, el script reconstruye.
+#   CORS_ORIGINS          por defecto, la URL publica del web
+#   PUBLIC_BASE_URL       por defecto, la URL publica del web
+#   APP_ENV               production
+#   SEED_DEMO_DATA        true | false (true): siembra el torneo de ejemplo
+#   POSTGRES_USER         copaurb
+#   POSTGRES_DB           copaurb
+#   POSTGRES_PASSWORD     si no se pasa, se reutiliza la del .env del box o se
+#                         genera una aleatoria
+#   REDIS_PASSWORD        idem
+#   JWT_SECRET            idem (minimo 32 caracteres; si es mas corto se genera)
+#   FORCE_ROTATE_SECRETS  1 = regenerar los tres secretos aunque ya existan
+#   ALLOW_DIRTY           1 = continuar aunque haya cambios sin commitear
+#                         (no se subiran: push solo envia ficheros de git)
+#   COMPOSE_TIMEOUT       segundos maximos para el build + up (600)
+#
+# No imprime ningun secreto.
+
+set -euo pipefail
+
+log()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
+info() { printf '    %s\n' "$*"; }
+warn() { printf '\033[1;33mAVISO: %s\033[0m\n' "$*" >&2; }
+die()  { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+usage() {
+  sed -n '3,40p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+# ---------------------------------------------------------------------------
+# 0. Comprobaciones previas
+# ---------------------------------------------------------------------------
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+
+BOX="${BOX:-${1:-}}"
+[ -n "$BOX" ] || die "falta el nombre del box: BOX=mi-box $0  (o  $0 mi-box)"
+command -v instabox >/dev/null 2>&1 || die "no se encuentra el CLI 'instabox' en el PATH"
+command -v jq >/dev/null 2>&1 || die "se necesita 'jq' para leer la URL publicada"
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+[ -f docker-compose.prod.yml ] || die "no se encuentra docker-compose.prod.yml en $REPO_ROOT"
+[ -d .git ] || die "$REPO_ROOT no es un repositorio git (instabox push solo sube ficheros versionados)"
+
+REMOTE_DIR="${REMOTE_DIR:-/data/home/copa-urb}"
+WEB_PORT="${WEB_PORT:-8080}"
+API_PORT="${API_PORT:-8081}"
+PUBLISH_API="${PUBLISH_API:-0}"
+APP_ENV="${APP_ENV:-production}"
+SEED_DEMO_DATA="${SEED_DEMO_DATA:-true}"
+POSTGRES_USER="${POSTGRES_USER:-copaurb}"
+POSTGRES_DB="${POSTGRES_DB:-copaurb}"
+POSTGRES_PORT="${POSTGRES_PORT:-5434}"
+REDIS_PORT="${REDIS_PORT:-6380}"
+REDIS_DB="${REDIS_DB:-0}"
+FORCE_ROTATE_SECRETS="${FORCE_ROTATE_SECRETS:-0}"
+ALLOW_DIRTY="${ALLOW_DIRTY:-0}"
+COMPOSE_TIMEOUT="${COMPOSE_TIMEOUT:-600}"
+
+if [ "$ALLOW_DIRTY" != "1" ] && [ -n "$(git status --porcelain)" ]; then
+  git status --short >&2
+  die "hay cambios sin commitear: 'instabox push' solo sube los ficheros versionados por git. Commitea primero (o usa ALLOW_DIRTY=1)."
+fi
+
+instabox get "$BOX" >/dev/null 2>&1 || die "el box '$BOX' no existe o no tienes acceso (instabox ls)"
+
+# ---------------------------------------------------------------------------
+# 1. Subir el repositorio al box
+# ---------------------------------------------------------------------------
+log "Subiendo el repositorio a $BOX:$REMOTE_DIR"
+instabox push -p "$BOX" . "$REMOTE_DIR"
+info "ficheros versionados subidos (node_modules, .git y .env no viajan)"
+
+# ---------------------------------------------------------------------------
+# 2. Publicar puertos y resolver las URLs publicas
+# ---------------------------------------------------------------------------
+# Publicar de nuevo un puerto ya publicado conserva su URL, asi que esto es
+# idempotente.
+publish_port() { # publish_port PUERTO NOMBRE -> URL por stdout
+  local port="$1" name="$2" out url=""
+  if out="$(instabox port publish "$BOX" "$port" --name "$name" --json 2>/dev/null)"; then
+    url="$(printf '%s' "$out" | jq -r '[.. | objects | .url? // empty] | first // empty' 2>/dev/null || true)"
+  fi
+  if [ -z "$url" ]; then
+    out="$(instabox port publish "$BOX" "$port" --name "$name" 2>/dev/null || true)"
+    url="$(printf '%s' "$out" | grep -oE 'https://[A-Za-z0-9._-]+' | head -n 1 || true)"
+  fi
+  printf '%s' "$url"
+}
+
+log "Publicando el puerto del web ($WEB_PORT)"
+WEB_URL="$(publish_port "$WEB_PORT" "copaurb-web")"
+[ -n "$WEB_URL" ] || die "no se pudo publicar el puerto $WEB_PORT ni obtener su URL"
+info "web: $WEB_URL"
+
+API_URL=""
+if [ "$PUBLISH_API" = "1" ]; then
+  log "Publicando el puerto de la API ($API_PORT)"
+  API_URL="$(publish_port "$API_PORT" "copaurb-api")"
+  [ -n "$API_URL" ] || die "no se pudo publicar el puerto $API_PORT ni obtener su URL"
+  info "api: $API_URL"
+fi
+
+# Por defecto la PWA y la API comparten origen: nginx hace proxy de /api y /ws
+# hacia el contenedor api, asi que basta con publicar el puerto del web.
+VITE_API_URL="${VITE_API_URL:-$WEB_URL}"
+CORS_ORIGINS="${CORS_ORIGINS:-$WEB_URL}"
+PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-$WEB_URL}"
+if [ -n "$API_URL" ] && [ "$CORS_ORIGINS" = "$WEB_URL" ]; then
+  CORS_ORIGINS="$WEB_URL,$API_URL"
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Generar el .env de produccion en el box
+# ---------------------------------------------------------------------------
+# El .env se escribe en el box con un script que viaja por stdin: los secretos
+# se generan alli (o se reutilizan los que ya hubiera) y nunca se imprimen.
+log "Generando $REMOTE_DIR/.env en el box"
+
+# Solo se exportan las variables que el usuario haya definido aqui; el resto
+# las resuelve el script remoto (valor previo del .env o valor por defecto).
+prefix="$(printf 'export REMOTE_DIR=%q\n' "$REMOTE_DIR")"
+for var in APP_ENV POSTGRES_USER POSTGRES_DB POSTGRES_PASSWORD POSTGRES_PORT \
+           REDIS_PASSWORD REDIS_DB REDIS_PORT \
+           JWT_SECRET ACCESS_TOKEN_TTL REFRESH_TOKEN_TTL \
+           ARGON_TIME ARGON_MEMORY ARGON_THREADS ARGON_KEYLEN \
+           RATE_LIMIT_PUBLIC_PER_MIN RATE_LIMIT_AUTH_PER_MIN \
+           CACHE_TTL SHUTDOWN_TIMEOUT CLOCK_TYPE_FALLBACK \
+           VITE_API_URL CORS_ORIGINS PUBLIC_BASE_URL \
+           WEB_PORT API_PORT SEED_DEMO_DATA FORCE_ROTATE_SECRETS; do
+  if [ -n "${!var:-}" ]; then
+    prefix+="$(printf '\nexport %s=%q' "$var" "${!var}")"
+  fi
+done
+
+remote_script="$(cat <<'REMOTE_EOF'
+set -eu
+cd "$REMOTE_DIR"
+
+# Valor previo de una variable en el .env existente (si lo hay).
+prev() {
+  [ -f .env ] || return 0
+  sed -n "s/^$1=//p" .env | tail -n 1
+}
+
+# val NOMBRE POR_DEFECTO: variable de entorno > valor previo > por defecto.
+val() {
+  v=""
+  eval "v=\${$1:-}"
+  [ -n "$v" ] || v="$(prev "$1")"
+  [ -n "$v" ] || v="$2"
+  printf '%s' "$v"
+}
+
+# Secreto aleatorio en hexadecimal (32 bytes -> 64 caracteres).
+gen() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+rotate="${FORCE_ROTATE_SECRETS:-0}"
+
+pgpass="$(val POSTGRES_PASSWORD '')"
+if [ -z "$pgpass" ] || [ "$rotate" = "1" ]; then pgpass="$(gen 24)"; fi
+
+redispass="$(val REDIS_PASSWORD '')"
+if [ -z "$redispass" ] || [ "$rotate" = "1" ]; then redispass="$(gen 24)"; fi
+
+jwt="$(val JWT_SECRET '')"
+if [ "${#jwt}" -lt 32 ] || [ "$rotate" = "1" ]; then jwt="$(gen 32)"; fi
+
+pguser="$(val POSTGRES_USER copaurb)"
+pgdb="$(val POSTGRES_DB copaurb)"
+
+umask 077
+cat > .env <<ENV_EOF
+# Generado por scripts/deploy-instabox.sh el $(date -u +%Y-%m-%dT%H:%M:%SZ).
+# NO subir a git. Regenerar el fichero no cambia los secretos existentes.
+
+# --- PostgreSQL ---
+POSTGRES_USER=${pguser}
+POSTGRES_PASSWORD=${pgpass}
+POSTGRES_DB=${pgdb}
+DATABASE_URL=postgres://${pguser}:${pgpass}@postgres:5432/${pgdb}?sslmode=disable
+POSTGRES_PORT=$(val POSTGRES_PORT 5434)
+
+# --- Redis ---
+REDIS_ADDR=redis:6379
+REDIS_PASSWORD=${redispass}
+REDIS_DB=$(val REDIS_DB 0)
+REDIS_PORT=$(val REDIS_PORT 6380)
+
+# --- Aplicacion ---
+APP_ENV=$(val APP_ENV production)
+HTTP_ADDR=:8080
+PUBLIC_BASE_URL=$(val PUBLIC_BASE_URL '')
+API_PORT=$(val API_PORT 8081)
+
+# --- Autenticacion ---
+JWT_SECRET=${jwt}
+ACCESS_TOKEN_TTL=$(val ACCESS_TOKEN_TTL 15m)
+REFRESH_TOKEN_TTL=$(val REFRESH_TOKEN_TTL 720h)
+
+# --- Argon2id ---
+ARGON_TIME=$(val ARGON_TIME 1)
+ARGON_MEMORY=$(val ARGON_MEMORY 65536)
+ARGON_THREADS=$(val ARGON_THREADS 4)
+ARGON_KEYLEN=$(val ARGON_KEYLEN 32)
+
+# --- Rate limiting ---
+RATE_LIMIT_PUBLIC_PER_MIN=$(val RATE_LIMIT_PUBLIC_PER_MIN 120)
+RATE_LIMIT_AUTH_PER_MIN=$(val RATE_LIMIT_AUTH_PER_MIN 5)
+
+# --- Cache y ciclo de vida ---
+CACHE_TTL=$(val CACHE_TTL 5s)
+SHUTDOWN_TIMEOUT=$(val SHUTDOWN_TIMEOUT 15s)
+CLOCK_TYPE_FALLBACK=$(val CLOCK_TYPE_FALLBACK STOPPAGE)
+
+# --- CORS / WebSocket ---
+CORS_ORIGINS=$(val CORS_ORIGINS '')
+
+# --- Frontend ---
+VITE_API_URL=$(val VITE_API_URL '')
+WEB_PORT=$(val WEB_PORT 8080)
+
+# --- Datos de demostracion ---
+SEED_DEMO_DATA=$(val SEED_DEMO_DATA true)
+ENV_EOF
+chmod 600 .env
+echo "    .env escrito ($(wc -l < .env) lineas, permisos 600); secretos no mostrados"
+REMOTE_EOF
+)"
+
+printf '%s\n%s\n' "$prefix" "$remote_script" \
+  | instabox exec "$BOX" --stdin -- bash -s
+
+# ---------------------------------------------------------------------------
+# 4. Levantar el stack
+# ---------------------------------------------------------------------------
+log "Levantando el stack (docker compose up -d --build)"
+info "la primera vez tarda varios minutos (build de Go y de la PWA)"
+set +e
+instabox exec "$BOX" --cwd "$REMOTE_DIR" --timeout "$COMPOSE_TIMEOUT" \
+  -- docker compose -f docker-compose.prod.yml up -d --build
+up_status=$?
+set -e
+if [ "$up_status" -eq 124 ]; then
+  warn "el build supero los ${COMPOSE_TIMEOUT}s y exec lo corto. El despliegue NO es completo."
+  warn "Reejecuta el script (es idempotente) o sigue por SSH:"
+  warn "  instabox ssh $BOX -- 'cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml up -d --build'"
+  exit 1
+elif [ "$up_status" -ne 0 ]; then
+  die "docker compose up fallo (codigo $up_status). Diagnostico en el box:"
+  instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml ps || true
+  instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml logs --tail 40 || true
+  exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# 5. Verificacion
+# ---------------------------------------------------------------------------
+log "Verificando el despliegue"
+check() { # check NOMBRE URL
+  if instabox exec "$BOX" -- curl -fsS --max-time 10 "$2" >/dev/null 2>&1; then
+    info "OK   $1 -> $2"
+  else
+    warn "FALLO $1 -> $2"
+    return 1
+  fi
+}
+
+failed=0
+check "api liveness " "http://127.0.0.1:${API_PORT}/healthz" || failed=1
+check "api readiness" "http://127.0.0.1:${API_PORT}/readyz"  || failed=1
+check "web (nginx)  " "http://127.0.0.1:${WEB_PORT}/"        || failed=1
+
+if [ "$failed" -ne 0 ]; then
+  warn "alguna comprobacion fallo. Estado y logs en el box:"
+  instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml ps || true
+  instabox exec "$BOX" --cwd "$REMOTE_DIR" -- docker compose -f docker-compose.prod.yml logs --tail 40 || true
+fi
+
+log "Despliegue terminado"
+info "PWA (URL publica):  $WEB_URL"
+info "API en el navegador: $VITE_API_URL"
+if [ -n "$API_URL" ]; then
+  info "API (URL publica):  $API_URL"
+fi
+info "Logs:      instabox exec $BOX --cwd $REMOTE_DIR -- docker compose -f docker-compose.prod.yml logs -f"
+info "Redeploy:  BOX=$BOX ./scripts/deploy-instabox.sh"
+[ "$failed" -eq 0 ] || exit 1

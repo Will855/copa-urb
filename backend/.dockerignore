@@ -1,0 +1,42 @@
+# Contexto de build del backend: solo codigo fuente Go y migraciones.
+# Todo lo demas sobra en la imagen (o no debe entrar en ella).
+
+# Secretos y configuracion local: NUNCA en la imagen.
+.env
+.env.*
+*.pem
+*.key
+
+# Binarios ya compilados (el builder los genera de nuevo).
+# Anclados a la raiz del contexto: backend/api, backend/seed y backend/bin.
+# (cmd/seed y cmd/api son codigo fuente y SI entran.)
+/api
+/seed
+/bin/
+
+# Dependencias y caches de Go.
+vendor/
+.gocache/
+*.test
+*.out
+coverage.*
+
+# Control de versiones y CI.
+.git
+.gitignore
+.github/
+
+# Editores y sistema operativo.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Documentacion y compose de desarrollo (no forman parte de la imagen).
+README.md
+AGENTS.md
+docs/
+deploy/
+scripts/
+Dockerfile
+.dockerignore
