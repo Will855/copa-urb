@@ -17,6 +17,7 @@ import (
 //	GET /api/v1/tournaments/{slug}
 //	GET /api/v1/tournaments/{slug}/standings
 //	GET /api/v1/tournaments/{slug}/players
+//	GET /api/v1/tournaments/{slug}/players/{playerId}/events
 //	GET /api/v1/tournaments/{slug}/awards
 //	GET /api/v1/tournaments/{slug}/matches
 //	GET /api/v1/tournaments/{slug}/matches/{matchId}

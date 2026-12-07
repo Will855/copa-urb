@@ -29,6 +29,14 @@ func awardsCacheKey(tournamentID string) string {
 	return CacheKeyPrefix + tournamentID + ":awards"
 }
 
+// playerEventsCacheKey es la clave del reporte de un jugador.
+//
+// Comparte prefijo con el resto de vistas del torneo: un gol o una
+// anulacion invalidan tambien los reportes de sus jugadores.
+func playerEventsCacheKey(tournamentID, playerID string) string {
+	return CacheKeyPrefix + tournamentID + ":player-events:" + playerID
+}
+
 // readRows lee la tabla de posiciones de la cache.
 //
 // Devuelve ok=false si no hay entrada (o si la cache falla): la cache nunca
@@ -125,5 +133,37 @@ func (s *Service) writeAwards(ctx context.Context, key string, result *AwardsRes
 	}
 	if err := s.cache.Set(ctx, key, raw, s.cacheTTLSeconds()); err != nil {
 		logger.FromContext(ctx).Warn("standings: no se pudo cachear los premios", "error", err)
+	}
+}
+
+// readPlayerEvents lee el reporte de un jugador de la cache.
+func (s *Service) readPlayerEvents(ctx context.Context, key string) (*PlayerEventsResult, bool) {
+	if s.cache == nil {
+		return nil, false
+	}
+	raw, err := s.cache.Get(ctx, key)
+	if err != nil || len(raw) == 0 {
+		return nil, false
+	}
+	var result PlayerEventsResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		logger.FromContext(ctx).Warn("standings: cache de reporte ilegible", "error", err)
+		return nil, false
+	}
+	return &result, true
+}
+
+// writePlayerEvents guarda el reporte de un jugador en la cache.
+func (s *Service) writePlayerEvents(ctx context.Context, key string, result *PlayerEventsResult) {
+	if s.cache == nil {
+		return
+	}
+	raw, err := json.Marshal(result)
+	if err != nil {
+		logger.FromContext(ctx).Warn("standings: no se pudo serializar el reporte", "error", err)
+		return
+	}
+	if err := s.cache.Set(ctx, key, raw, s.cacheTTLSeconds()); err != nil {
+		logger.FromContext(ctx).Warn("standings: no se pudo cachear el reporte", "error", err)
 	}
 }

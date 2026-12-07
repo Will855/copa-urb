@@ -17,4 +17,7 @@ type Repository interface {
 	MatchEvents(ctx context.Context, tournamentID string) ([]MatchEvent, error)
 	// Players devuelve la plantilla del torneo.
 	Players(ctx context.Context, tournamentID string) ([]Player, error)
+	// PlayerEvents devuelve los eventos de mesa de un jugador, anulados
+	// incluidos: el reporte de la ficha muestra el rastro del "deshacer".
+	PlayerEvents(ctx context.Context, tournamentID, playerID string) ([]PlayerEvent, error)
 }

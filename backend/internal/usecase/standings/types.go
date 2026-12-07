@@ -59,3 +59,18 @@ type Player struct {
 	IsGoalkeeper bool
 	IsCaptain    bool
 }
+
+// PlayerEvent es un evento de mesa atribuido a un jugador.
+//
+// Trae los campos de tiempo (periodo, minuto y milisegundos) que el reporte
+// necesita y que la vista de estadisticas no usa.
+type PlayerEvent struct {
+	ID                string
+	MatchID           string
+	PlayerID          string
+	Type              string
+	Period            int
+	MatchMinute       int
+	ElapsedMSInPeriod int64
+	VoidedAtUTC       *time.Time
+}

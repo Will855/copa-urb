@@ -71,3 +71,21 @@ func toDomainPlayers(players []Player) []standings.PlayerInput {
 	}
 	return out
 }
+
+// toDomainPlayerEvents proyecta los eventos de un jugador al motor puro.
+func toDomainPlayerEvents(events []PlayerEvent) []standings.PlayerEvent {
+	out := make([]standings.PlayerEvent, 0, len(events))
+	for _, e := range events {
+		out = append(out, standings.PlayerEvent{
+			ID:                e.ID,
+			MatchID:           e.MatchID,
+			PlayerID:          e.PlayerID,
+			Type:              e.Type,
+			Period:            e.Period,
+			MatchMinute:       e.MatchMinute,
+			ElapsedMSInPeriod: e.ElapsedMSInPeriod,
+			VoidedAtUTC:       e.VoidedAtUTC,
+		})
+	}
+	return out
+}

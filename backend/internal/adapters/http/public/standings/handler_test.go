@@ -16,10 +16,13 @@ import (
 
 // fakeService es un caso de uso en memoria para las pruebas del handler.
 type fakeService struct {
-	standings *usecase.StandingsResult
-	players   *usecase.PlayersResult
-	awards    *usecase.AwardsResult
-	lastQuery usecase.PlayersQuery
+	standings     *usecase.StandingsResult
+	players       *usecase.PlayersResult
+	awards        *usecase.AwardsResult
+	playerEvents  *usecase.PlayerEventsResult
+	playerEventsE error
+	lastQuery     usecase.PlayersQuery
+	lastPlayerID  string
 }
 
 func (f *fakeService) GetStandings(ctx context.Context, slug string) (*usecase.StandingsResult, error) {
@@ -33,6 +36,11 @@ func (f *fakeService) GetPlayers(ctx context.Context, slug string, q usecase.Pla
 
 func (f *fakeService) GetAwards(ctx context.Context, slug string) (*usecase.AwardsResult, error) {
 	return f.awards, nil
+}
+
+func (f *fakeService) GetPlayerEvents(ctx context.Context, slug, playerID string) (*usecase.PlayerEventsResult, error) {
+	f.lastPlayerID = playerID
+	return f.playerEvents, f.playerEventsE
 }
 
 // nuevoRouter monta el handler en un router de pruebas.
