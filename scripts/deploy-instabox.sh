@@ -6,7 +6,8 @@
 #   1. Sube el repositorio al box (solo ficheros versionados por git).
 #   2. Publica el puerto del web y obtiene su URL publica.
 #   3. Genera el .env de produccion EN EL BOX (secretos incluidos; nunca se
-#      imprimen ni se guardan en esta maquina).
+#      imprimen ni se guardan en esta maquina), incluida la contrasena del
+#      admin que usa el seed.
 #   4. Levanta el stack: docker compose -f docker-compose.prod.yml up -d --build
 #   5. Comprueba /healthz y /readyz de la API y que el web responde.
 #
@@ -37,7 +38,11 @@
 #                         genera una aleatoria
 #   REDIS_PASSWORD        idem
 #   JWT_SECRET            idem (minimo 32 caracteres; si es mas corto se genera)
-#   FORCE_ROTATE_SECRETS  1 = regenerar los tres secretos aunque ya existan
+#   ADMIN_EMAIL           correo del admin que crea el seed (admin@copaurb.local)
+#   ADMIN_PASSWORD        contrasena del admin; si no se pasa, se reutiliza la
+#                         del .env del box o se genera una aleatoria
+#   SEED_CAPTAIN_PIN      PIN de 6 digitos de los equipos de demo; idem
+#   FORCE_ROTATE_SECRETS  1 = regenerar los cinco secretos aunque ya existan
 #   ALLOW_DIRTY           1 = continuar aunque haya cambios sin commitear
 #                         (no se subiran: push solo envia ficheros de git)
 #   COMPOSE_TIMEOUT       segundos maximos para el build + up (600)
@@ -86,6 +91,18 @@ REDIS_DB="${REDIS_DB:-0}"
 FORCE_ROTATE_SECRETS="${FORCE_ROTATE_SECRETS:-0}"
 ALLOW_DIRTY="${ALLOW_DIRTY:-0}"
 COMPOSE_TIMEOUT="${COMPOSE_TIMEOUT:-600}"
+
+# Compose interpola el .env del box: un secreto con $, comillas, espacios o #
+# llegaria alterado al contenedor (la contrasena del admin seria otra). Se
+# comprueba el alfabeto sin mostrar el valor.
+for var in JWT_SECRET ADMIN_PASSWORD REDIS_PASSWORD POSTGRES_PASSWORD; do
+  if [ -n "${!var:-}" ] && ! printf '%s' "${!var}" | grep -qE '^[A-Za-z0-9._~+/=-]+$'; then
+    die "$var contiene caracteres que el .env del box no transporta bien: usa solo letras, digitos y . _ ~ + / = - (sin espacios, comillas, # ni \$)"
+  fi
+done
+if [ -n "${SEED_CAPTAIN_PIN:-}" ] && ! printf '%s' "$SEED_CAPTAIN_PIN" | grep -qE '^[0-9]{6}$'; then
+  die "SEED_CAPTAIN_PIN debe ser exactamente 6 digitos"
+fi
 
 if [ "$ALLOW_DIRTY" != "1" ] && [ -n "$(git status --porcelain)" ]; then
   git status --short >&2
@@ -153,6 +170,7 @@ prefix="$(printf 'export REMOTE_DIR=%q\n' "$REMOTE_DIR")"
 for var in APP_ENV POSTGRES_USER POSTGRES_DB POSTGRES_PASSWORD POSTGRES_PORT \
            REDIS_PASSWORD REDIS_DB REDIS_PORT \
            JWT_SECRET ACCESS_TOKEN_TTL REFRESH_TOKEN_TTL \
+           ADMIN_EMAIL ADMIN_PASSWORD SEED_CAPTAIN_PIN \
            ARGON_TIME ARGON_MEMORY ARGON_THREADS ARGON_KEYLEN \
            RATE_LIMIT_PUBLIC_PER_MIN RATE_LIMIT_AUTH_PER_MIN \
            CACHE_TTL SHUTDOWN_TIMEOUT CLOCK_TYPE_FALLBACK \
@@ -185,6 +203,19 @@ val() {
 # Secreto aleatorio en hexadecimal (32 bytes -> 64 caracteres).
 gen() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
+# PIN aleatorio de 6 digitos (distinto del PIN de desarrollo).
+genpin() {
+  while :; do
+    n="$(od -An -N4 -tu4 /dev/urandom | tr -d ' \n')"
+    p="$(printf '%06d' $((n % 1000000)) 2>/dev/null || true)"
+    case "$p" in
+      [0-9][0-9][0-9][0-9][0-9][0-9])
+        if [ "$p" != "123456" ]; then printf '%s' "$p"; return 0; fi
+        ;;
+    esac
+  done
+}
+
 rotate="${FORCE_ROTATE_SECRETS:-0}"
 
 pgpass="$(val POSTGRES_PASSWORD '')"
@@ -195,6 +226,16 @@ if [ -z "$redispass" ] || [ "$rotate" = "1" ]; then redispass="$(gen 24)"; fi
 
 jwt="$(val JWT_SECRET '')"
 if [ "${#jwt}" -lt 32 ] || [ "$rotate" = "1" ]; then jwt="$(gen 32)"; fi
+
+# Credenciales del seed: el seed las exige fuera de desarrollo y rechaza las
+# de por defecto, asi que aqui se generan si no existen.
+admin_email="$(val ADMIN_EMAIL 'admin@copaurb.local')"
+
+adminpass="$(val ADMIN_PASSWORD '')"
+if [ -z "$adminpass" ] || [ "$rotate" = "1" ]; then adminpass="$(gen 24)"; fi
+
+pin="$(val SEED_CAPTAIN_PIN '')"
+if [ -z "$pin" ] || [ "$rotate" = "1" ]; then pin="$(genpin)"; fi
 
 pguser="$(val POSTGRES_USER copaurb)"
 pgdb="$(val POSTGRES_DB copaurb)"
@@ -252,6 +293,12 @@ WEB_PORT=$(val WEB_PORT 8080)
 
 # --- Datos de demostracion ---
 SEED_DEMO_DATA=$(val SEED_DEMO_DATA true)
+# Credenciales que usa el seed (el admin y los capitanes de los equipos de
+# demo). No se muestran: para entrar como admin, define ADMIN_PASSWORD aqui o
+# en el entorno antes de desplegar, o rota con FORCE_ROTATE_SECRETS=1.
+ADMIN_EMAIL=${admin_email}
+ADMIN_PASSWORD=${adminpass}
+SEED_CAPTAIN_PIN=${pin}
 ENV_EOF
 chmod 600 .env
 echo "    .env escrito ($(wc -l < .env) lineas, permisos 600); secretos no mostrados"

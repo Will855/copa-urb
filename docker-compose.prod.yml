@@ -103,6 +103,18 @@ services:
   migrate:
     <<: *backend
     restart: "no"
+    # `environment` sustituye al del ancla (no se fusiona), asi que hay que
+    # repetir HTTP_ADDR. Las credenciales del admin y de los equipos de demo
+    # llegan del .env: con APP_ENV=production el seed las exige y falla si
+    # faltan o si son las de desarrollo (no crea un admin con contrasena
+    # publica). Solo las usa el seed; la API tambien las recibe por env_file,
+    # pero no las lee.
+    environment:
+      HTTP_ADDR: ":8080"
+      APP_ENV: ${APP_ENV:-production}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_CAPTAIN_PIN: ${SEED_CAPTAIN_PIN:-}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
