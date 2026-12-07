@@ -9,16 +9,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/standings"
+	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 	"github.com/copaurb/futsalpro/backend/internal/shared/events"
 )
 
 // fakeRepo es un repositorio en memoria para las pruebas.
 type fakeRepo struct {
-	tournament Tournament
-	teams      []Team
-	matches    []Match
-	events     []MatchEvent
-	players    []Player
+	tournament    Tournament
+	teams         []Team
+	matches       []Match
+	events        []MatchEvent
+	players       []Player
+	playerEvents  []PlayerEvent
+	playerEventsN int
 }
 
 func (f *fakeRepo) TournamentBySlug(ctx context.Context, slug string) (Tournament, error) {
@@ -39,6 +42,17 @@ func (f *fakeRepo) MatchEvents(ctx context.Context, tournamentID string) ([]Matc
 
 func (f *fakeRepo) Players(ctx context.Context, tournamentID string) ([]Player, error) {
 	return f.players, nil
+}
+
+func (f *fakeRepo) PlayerEvents(ctx context.Context, tournamentID, playerID string) ([]PlayerEvent, error) {
+	f.playerEventsN++
+	out := make([]PlayerEvent, 0, len(f.playerEvents))
+	for _, e := range f.playerEvents {
+		if e.PlayerID == playerID {
+			out = append(out, e)
+		}
+	}
+	return out, nil
 }
 
 // fakeCache es una cache en memoria que registra las invalidaciones.
@@ -109,6 +123,11 @@ func repoDePrueba() *fakeRepo {
 			{ID: "e1", Type: domain.EventGoal, TeamID: "a", PlayerID: "p2"},
 			{ID: "e2", Type: domain.EventGoal, TeamID: "a", PlayerID: "p2"},
 			{ID: "e3", Type: domain.EventYellow, TeamID: "b", PlayerID: "p3"},
+		},
+		playerEvents: []PlayerEvent{
+			{ID: "e1", MatchID: "m1", PlayerID: "p2", Type: domain.EventGoal, Period: 1, MatchMinute: 4},
+			{ID: "e2", MatchID: "m1", PlayerID: "p2", Type: domain.EventGoal, Period: 2, MatchMinute: 11},
+			{ID: "e3", MatchID: "m1", PlayerID: "p3", Type: domain.EventYellow, Period: 1, MatchMinute: 6},
 		},
 		players: []Player{
 			{ID: "p1", TeamID: "a", FullName: "Ana", IsGoalkeeper: true},
@@ -212,4 +231,75 @@ func TestHandleEventIgnoraEventosIrrelevantes(t *testing.T) {
 
 	require.Empty(t, cache.deleted)
 	require.Empty(t, publisher.published)
+}
+
+func TestGetPlayerEventsAgrupaPorPartido(t *testing.T) {
+	repo := repoDePrueba()
+	svc := NewService(Deps{Repository: repo})
+
+	result, err := svc.GetPlayerEvents(context.Background(), "copa-urb", "p2")
+	require.NoError(t, err)
+	require.Equal(t, "p2", result.PlayerID)
+	require.Len(t, result.Matches, 1)
+	require.Equal(t, "m1", result.Matches[0].MatchID)
+	require.Equal(t, "Alfa", result.Matches[0].HomeTeamName)
+	require.Len(t, result.Matches[0].Events, 2)
+	require.True(t, result.Matches[0].IsMVP)
+}
+
+func TestGetPlayerEventsRechazaJugadorDeOtroTorneo(t *testing.T) {
+	repo := repoDePrueba()
+	svc := NewService(Deps{Repository: repo})
+
+	_, err := svc.GetPlayerEvents(context.Background(), "copa-urb", "p99")
+
+	require.Error(t, err)
+	require.Equal(t, contract.ErrNotFound, contract.AsAppError(err).Code)
+}
+
+func TestGetPlayerEventsSinReportesDevuelveListaVacia(t *testing.T) {
+	repo := repoDePrueba()
+	repo.playerEvents = nil
+	svc := NewService(Deps{Repository: repo})
+
+	result, err := svc.GetPlayerEvents(context.Background(), "copa-urb", "p1")
+	require.NoError(t, err)
+	require.NotNil(t, result.Matches)
+	require.Empty(t, result.Matches)
+}
+
+func TestGetPlayerEventsCacheaPorJugador(t *testing.T) {
+	repo := repoDePrueba()
+	cache := newFakeCache()
+	svc := NewService(Deps{Repository: repo, Cache: cache, CacheTTL: 10 * time.Second})
+
+	_, err := svc.GetPlayerEvents(context.Background(), "copa-urb", "p2")
+	require.NoError(t, err)
+	require.Equal(t, 1, repo.playerEventsN)
+	require.Contains(t, cache.data, "standings:tor-1:player-events:p2")
+
+	// La segunda llamada se resuelve desde la cache, sin volver a la BD.
+	result, err := svc.GetPlayerEvents(context.Background(), "copa-urb", "p2")
+	require.NoError(t, err)
+	require.Equal(t, 1, repo.playerEventsN)
+	require.Len(t, result.Matches, 1)
+}
+
+func TestGetPlayerEventsSeInvalidaConUnGol(t *testing.T) {
+	repo := repoDePrueba()
+	cache := newFakeCache()
+	svc := NewService(Deps{Repository: repo, Cache: cache, CacheTTL: 10 * time.Second})
+
+	_, err := svc.GetPlayerEvents(context.Background(), "copa-urb", "p2")
+	require.NoError(t, err)
+	require.NotEmpty(t, cache.data)
+
+	svc.HandleEvent(events.Event{
+		Type:         events.TypeMatchEventAdded,
+		Topic:        events.TopicMatch,
+		TournamentID: "tor-1",
+		MatchID:      "m1",
+	})
+
+	require.Empty(t, cache.data, "el reporte de un jugador no debe quedar viejo tras un gol")
 }

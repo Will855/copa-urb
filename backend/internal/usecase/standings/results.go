@@ -30,3 +30,10 @@ type AwardsResult struct {
 	VallaMenosVencida []standings.Award `json:"vallaMenosVencida"`
 	MVPTorneo         []standings.Award `json:"mvpTorneo"`
 }
+
+// PlayerEventsResult es el reporte de un jugador: lo que la mesa tecnica
+// registro de el, partido a partido.
+type PlayerEventsResult struct {
+	PlayerID string                        `json:"playerId"`
+	Matches  []standings.PlayerMatchReport `json:"matches"`
+}

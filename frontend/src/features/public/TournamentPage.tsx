@@ -7,7 +7,7 @@ import { Badge, Card, CardHeader, EmptyState, LiveDot, Skeleton } from '@/shared
 import { LiveClockDisplay } from '@/shared/ui/LiveClockDisplay';
 import { StandingsTable } from '@/features/public/StandingsTable';
 import { AwardsPanel } from '@/features/public/AwardsPanel';
-import { PlayersDirectory } from '@/features/players/PlayersDirectory';
+import { PlayersExplorer } from '@/features/players/PlayersExplorer';
 import { MatchRow } from '@/features/public/MatchRow';
 import { usePublicLiveUpdates } from '@/features/public/useLiveSocket';
 import { useClockSkew } from '@/shared/store/clock';
@@ -227,11 +227,11 @@ function PlayersTab({ slug }: { slug: string }) {
   return (
     <Card>
       <CardHeader
-        title="Directorio de jugadores"
-        subtitle="Fichas, estadisticas y estado disciplinario"
+        title="Planteles"
+        subtitle="La cancha de cada equipo; toca una ficha para ver su reporte"
         action={<Users className="h-4 w-4 text-slate-500" />}
       />
-      <PlayersDirectory slug={slug} />
+      <PlayersExplorer slug={slug} />
     </Card>
   );
 }

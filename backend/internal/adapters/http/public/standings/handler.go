@@ -30,6 +30,7 @@ type Service interface {
 	GetStandings(ctx context.Context, slug string) (*usecase.StandingsResult, error)
 	GetPlayers(ctx context.Context, slug string, q usecase.PlayersQuery) (*usecase.PlayersResult, error)
 	GetAwards(ctx context.Context, slug string) (*usecase.AwardsResult, error)
+	GetPlayerEvents(ctx context.Context, slug, playerID string) (*usecase.PlayerEventsResult, error)
 }
 
 // Deps son las dependencias del handler.

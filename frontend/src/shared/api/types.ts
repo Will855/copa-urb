@@ -273,6 +273,38 @@ export interface AwardsResponse {
 }
 
 /* ------------------------------------------------------------------ */
+/* Reporte de un jugador                                               */
+/* ------------------------------------------------------------------ */
+
+export interface PlayerEvent {
+  id: string;
+  eventType: MatchEventType;
+  period: number;
+  matchMinute: number;
+  elapsedMsInPeriod: number;
+  /** Evento anulado por la mesa: se muestra tachado, no se oculta. */
+  voidedAtUtc?: string;
+}
+
+export interface PlayerMatchReport {
+  matchId: string;
+  scheduledAtUtc: string;
+  status: MatchStatus;
+  homeTeam: PublicTeam;
+  awayTeam: PublicTeam;
+  homeScore: number;
+  awayScore: number;
+  isMvp: boolean;
+  events: PlayerEvent[];
+}
+
+export interface PlayerEventsResponse {
+  playerId: string;
+  /** Del partido mas reciente al mas antiguo. */
+  matches: PlayerMatchReport[];
+}
+
+/* ------------------------------------------------------------------ */
 /* Noticias                                                            */
 /* ------------------------------------------------------------------ */
 

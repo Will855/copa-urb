@@ -4,6 +4,7 @@ import type {
   HomeResponse,
   MatchDetailResponse,
   NewsPost,
+  PlayerEventsResponse,
   PlayersResponse,
   ScheduleResponse,
   ServerTime,
@@ -43,6 +44,17 @@ export const getPlayers = (
 
 export const getAwards = (slug: string) =>
   apiFetch<AwardsResponse>(`/tournaments/${encodeURIComponent(slug)}/awards`, { auth: false });
+
+/**
+ * Reporte de un jugador: sus eventos de mesa y sus MVP, por partido.
+ *
+ * Una sola peticion: el endpoint devuelve el acta del jugador ya agrupada.
+ */
+export const getPlayerEvents = (slug: string, playerId: string) =>
+  apiFetch<PlayerEventsResponse>(
+    `/tournaments/${encodeURIComponent(slug)}/players/${encodeURIComponent(playerId)}/events`,
+    { auth: false },
+  );
 
 export const getNews = (params: {
   tournamentSlug?: string;

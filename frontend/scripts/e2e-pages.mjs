@@ -88,10 +88,24 @@ async function main() {
   await page.getByRole('button', { name: 'Jugadores' }).click();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: join(SHOTS, 'torneo-jugadores.png'), fullPage: true });
-  log('torneo-jugadores: ' + ((await page.getByText('Directorio de jugadores').count()) > 0 ? 'ok' : 'FALTA'));
+  log('torneo-jugadores: ' + ((await page.getByText('Planteles').count()) > 0 ? 'ok' : 'FALTA'));
 
   // Directorio
-  await visit(`/${SLUG}/jugadores`, 'jugadores', async () => (await page.getByText('Directorio oficial de jugadores').count()) > 0);
+  await visit(
+    `/${SLUG}/jugadores`,
+    'jugadores',
+    async () =>
+      (await page.getByText('Planteles').count()) > 0 &&
+      (await page.getByText('Suplentes').count()) > 0,
+  );
+
+  // La vista de lista sigue disponible desde la cancha.
+  await page.getByRole('button', { name: 'Lista' }).click();
+  await page.waitForTimeout(900);
+  const listOk = (await page.getByPlaceholder('Buscar por nombre o dorsal').count()) > 0;
+  log('jugadores-lista: ' + (listOk ? 'ok' : 'FALTA'));
+  if (!listOk) failures.push('jugadores-lista: no se encontro el buscador');
+  await page.screenshot({ path: join(SHOTS, 'jugadores-lista.png'), fullPage: true });
 
   // Noticias
   await visit('/noticias', 'noticias', async () => (await page.getByText('Noticias y comunicados').count()) > 0);

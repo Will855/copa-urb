@@ -156,6 +156,7 @@ Prefijo base: `/api/v1`. Formato JSON estandar con envoltorio `{ "data": ..., "m
 | `GET` | `/tournaments/:slug/matches` | Calendario, partido en vivo destacado y resultados |
 | `GET` | `/tournaments/:slug/matches/:matchId` | Detalle de acta y linea de tiempo de eventos |
 | `GET` | `/tournaments/:slug/players` | Directorio oficial filtrable (`?teamId=&q=`) con estadisticas |
+| `GET` | `/tournaments/:slug/players/:playerId/events` | Reporte del jugador: sus eventos de mesa (anulados incluidos) y sus MVP, por partido |
 | `GET` | `/tournaments/:slug/awards` | Cuadro de honor (Pichichi, Valla Menos Vencida, MVP) |
 | `GET` | `/time` | Hora autoritativa del servidor UTC para calcular *clock skew* |
 

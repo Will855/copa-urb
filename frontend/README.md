@@ -32,7 +32,7 @@ backend: el handshake del WebSocket valida el `Origin`.
 
 ```bash
 npm run typecheck   # tsc -b
-npm test            # vitest (23 pruebas)
+npm test            # vitest (43 pruebas)
 npm run build       # build de produccion + service worker
 ```
 
@@ -57,6 +57,24 @@ src/
     ├── mesa/       consola dual offline-first (lo mas importante)
     └── admin/      general, invitaciones, fixture y noticias
 ```
+
+## Vista de cancha (`/:slug/jugadores`)
+
+La plantilla de cada equipo sobre una cancha de futsal: los cinco de la
+formacion con su dorsal y su nombre, y los suplentes en una fila debajo.
+Al tocar una ficha se abre el reporte del jugador: sus estadisticas del
+torneo y lo que la mesa tecnica registro de el partido a partido (goles,
+faltas, tarjetas y MVP).
+
+- En movil la cancha se dibuja en vertical; en pantallas anchas, en
+  horizontal.
+- La API no informa la posicion de cada jugador: la formacion 1-2-2
+  (portero, dos fijos, dos alas) es una **estimacion**. El portero es el
+  marcado como tal; los cuatro de campo se ordenan por partidos jugados y
+  dorsal. Un suspendido no entra en la cancha.
+- El reporte sale de una sola peticion a
+  `GET /api/v1/tournaments/:slug/players/:playerId/events`, que devuelve los
+  eventos del jugador (anulados incluidos) y sus MVP agrupados por partido.
 
 ## La consola de mesa tecnica
 
