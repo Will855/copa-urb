@@ -7,11 +7,18 @@
 # tanto para interpolar este fichero como para inyectarlo en los contenedores.
 #
 # Puertos en el host (para poder publicarlos):
-#   web       8080  -> PWA (nginx)      <- el que se publica
+#   web       8080  -> PWA (nginx)      <- el que se publica (0.0.0.0)
 #   api       8081  -> API Go            <- opcional, solo si el navegador
 #                                           llama a la API directamente
 #   postgres  5434  -> solo depuracion; NO publicar
 #   redis     6380  -> solo depuracion; NO publicar
+#
+# Solo el puerto del web se publica en 0.0.0.0 (es el que ve el visitante).
+# Postgres, redis y api se anclan a 127.0.0.1: siguen siendo accesibles desde
+# el host (psql, redis-cli, curl) pero NO se exponen a la red local. Dentro de
+# Docker los servicios se hablan por la red interna (copaurb_net) y por nombre
+# de servicio (postgres:5432, redis:6379, api:8080), que es como los usa el
+# nginx y la API; el puerto del host no hace falta para eso.
 #
 # Orden de arranque: postgres + redis (healthy) -> migrate (migraciones y,
 # si SEED_DEMO_DATA=true, datos de demostracion) -> api (healthy) -> web.
@@ -46,7 +53,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB:-copaurb}
     ports:
-      - "${POSTGRES_PORT:-5434}:5432"
+      # Solo desde el loopback del host: la API habla con postgres por la red
+      # interna de Docker (postgres:5432), no por este puerto.
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
     volumes:
       - copaurb_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -80,7 +89,9 @@ services:
         fi
         exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
     ports:
-      - "${REDIS_PORT:-6380}:6379"
+      # Solo desde el loopback del host: la API habla con redis por la red
+      # interna de Docker (redis:6379), no por este puerto.
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     volumes:
       - copaurb_redisdata:/data
     healthcheck:
@@ -138,7 +149,10 @@ services:
     <<: *backend
     restart: unless-stopped
     ports:
-      - "${API_PORT:-8081}:8080"
+      # Solo desde el loopback del host: el nginx del contenedor web y el
+      # navegador (si comparten origen) llegan a la API por la red interna
+      # (api:8080), no por este puerto.
+      - "127.0.0.1:${API_PORT:-8081}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -165,7 +179,9 @@ services:
     image: copaurb-web:latest
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8080}:80"
+      # Este es el UNICO puerto publicado en 0.0.0.0: lo publica instabox y lo
+      # ve el visitante. Los demas servicios se quedan en el loopback.
+      - "0.0.0.0:${WEB_PORT:-8080}:80"
     depends_on:
       api:
         condition: service_healthy
