@@ -31,7 +31,7 @@ export function SyncBadge() {
   }
 
   const styles = {
-    online: 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200',
+    online: 'border-pitch-500/50 bg-pitch-500/10 text-pitch-300',
     offline: 'border-amber-500/50 bg-amber-500/10 text-amber-200',
     syncing: 'border-sky-500/50 bg-sky-500/10 text-sky-200',
   } as const;
@@ -87,9 +87,9 @@ export function PresenceBadge() {
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium',
-        state === 'connected' && 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
+        state === 'connected' && 'border-pitch-500/40 bg-pitch-500/10 text-pitch-300',
         state === 'busy' && 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-        state === 'unknown' && 'border-pitch-600 bg-pitch-800 text-slate-300',
+        state === 'unknown' && 'border-pitch-600 bg-pitch-800 text-ink-200',
       )}
       title={
         wsStatus === 'open'

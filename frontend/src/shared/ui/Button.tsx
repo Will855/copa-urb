@@ -13,12 +13,12 @@ export type ButtonVariant =
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-emerald-500 text-pitch-950 hover:bg-emerald-400 active:bg-emerald-600',
-  secondary: 'bg-pitch-800 text-slate-100 hover:bg-pitch-700 border border-pitch-600',
-  ghost: 'bg-transparent text-slate-300 hover:bg-pitch-800 hover:text-slate-100',
+  primary: 'bg-pitch-500 text-pitch-950 hover:bg-pitch-400 active:brightness-95',
+  secondary: 'bg-pitch-800 text-ink-100 hover:bg-pitch-700 border border-pitch-600',
+  ghost: 'bg-transparent text-ink-200 hover:bg-pitch-800 hover:text-ink-100',
   danger: 'bg-rose-600 text-white hover:bg-rose-500',
   warning: 'bg-amber-500 text-pitch-950 hover:bg-amber-400',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-500',
+  success: 'bg-pitch-400 text-pitch-950 hover:brightness-95',
   info: 'bg-sky-600 text-white hover:bg-sky-500',
 };
 

@@ -70,7 +70,7 @@ function ViewButton({
       aria-pressed={active}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-        active ? 'bg-pitch-700 text-slate-100' : 'text-slate-400 hover:text-slate-200',
+        active ? 'bg-pitch-700 text-ink-100' : 'text-ink-300 hover:text-ink-200',
       )}
     >
       {icon}

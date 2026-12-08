@@ -8,7 +8,13 @@ export type CourtOrientation = 'portrait' | 'landscape';
 const PAD_X = 10;
 const PAD_Y = 12;
 
-const LINE = 'rgb(167 243 208 / 0.38)';
+/**
+ * Trazo de la cancha. Apunta al token del tema para que un cambio de paleta
+ * llegue tambien al dibujo, no solo a la interfaz.
+ */
+const LINE = 'var(--color-pitch-300)';
+const LINE_STROKE = { stroke: LINE, strokeOpacity: 0.38 } as const;
+const LINE_FILL = { fill: LINE, fillOpacity: 0.12 } as const;
 
 /**
  * Cancha de futsal (20 x 40 m) dibujada en SVG.
@@ -50,11 +56,11 @@ export function Court({
               y={i * 50}
               width={COURT_WIDTH}
               height={50}
-              fill={i % 2 === 0 ? '#0d1f17' : '#0b1a13'}
+              style={{ fill: i % 2 === 0 ? 'var(--color-pitch-850)' : 'var(--color-pitch-900)' }}
             />
           ))}
 
-          <g fill="none" stroke={LINE} strokeWidth={1.2}>
+          <g fill="none" strokeWidth={1.2} style={LINE_STROKE}>
             {/* Contorno */}
             <rect x={0} y={0} width={COURT_WIDTH} height={COURT_LENGTH} />
 
@@ -68,7 +74,7 @@ export function Court({
           </g>
 
           {/* Puntos de penalti (6 m) y de doble penalti (10 m) */}
-          <g fill={LINE}>
+          <g style={LINE_FILL}>
             <circle cx={100} cy={200} r={1.6} />
             <circle cx={100} cy={340} r={1.6} />
             <circle cx={100} cy={300} r={1.3} />
@@ -77,7 +83,7 @@ export function Court({
           </g>
 
           {/* Porterias */}
-          <g fill="rgb(167 243 208 / 0.12)" stroke={LINE} strokeWidth={1}>
+          <g strokeWidth={1} style={{ ...LINE_STROKE, ...LINE_FILL }}>
             <rect x={85} y={400} width={30} height={8} />
             <rect x={85} y={-8} width={30} height={8} />
           </g>

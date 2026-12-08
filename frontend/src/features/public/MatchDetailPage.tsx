@@ -1,9 +1,11 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
+
 import { AppHeader, PageContainer } from '@/app/AppHeader';
 import { getMatchDetail, getPlayers } from '@/shared/api/public';
 import { Badge, Card, CardHeader, EmptyState, LiveDot, Skeleton } from '@/shared/ui/Primitives';
+import { SmartBack } from '@/shared/ui/SmartBack';
 import { LiveClockDisplay } from '@/shared/ui/LiveClockDisplay';
 import { useClockSkew } from '@/shared/store/clock';
 import { usePublicLiveUpdates } from '@/features/public/useLiveSocket';
@@ -12,7 +14,7 @@ import { EVENT_LABEL } from '@/features/mesa/acta';
 import { cn } from '@/shared/utils/cn';
 
 const EVENT_STYLE: Record<string, string> = {
-  GOAL: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
+  GOAL: 'border-pitch-500/40 bg-pitch-500/10 text-pitch-300',
   FOUL: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
   YELLOW: 'border-amber-400/50 bg-amber-400/10 text-amber-200',
   RED: 'border-rose-500/50 bg-rose-500/10 text-rose-200',
@@ -50,16 +52,11 @@ export function MatchDetailPage() {
       <AppHeader />
       <PageContainer className="max-w-3xl">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <Link
-            to={`/${slug}`}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Volver al torneo
-          </Link>
+          <SmartBack to={`/${slug}`} label="Volver al torneo" />
           <button
             type="button"
             onClick={() => void navigator.clipboard?.writeText(window.location.href)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-pitch-600 px-3 py-1.5 text-xs text-slate-300 hover:text-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-pitch-600 px-3 py-1.5 text-xs text-ink-200 hover:text-ink-100"
           >
             <Share2 className="h-3.5 w-3.5" /> Compartir
           </button>
@@ -73,9 +70,9 @@ export function MatchDetailPage() {
           <div className="space-y-5">
             <Card>
               <div className="mb-3 flex items-center justify-between text-xs">
-                <span className="text-slate-400">{formatDateTime(match.scheduledAtUtc)}</span>
+                <span className="text-ink-300">{formatDateTime(match.scheduledAtUtc)}</span>
                 {match.status === 'LIVE' ? (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 text-pitch-300">
                     <LiveDot /> EN VIVO
                   </span>
                 ) : (
@@ -85,21 +82,21 @@ export function MatchDetailPage() {
 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 text-right">
-                  <p className="truncate text-lg font-semibold text-slate-100">
+                  <p className="truncate text-lg font-semibold text-ink-100">
                     {match.homeTeam.name}
                   </p>
                 </div>
-                <p className="tabular shrink-0 text-4xl font-bold text-slate-50">
+                <p className="tabular shrink-0 text-4xl font-bold text-ink-100">
                   {match.homeScore} - {match.awayScore}
                 </p>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-semibold text-slate-100">
+                  <p className="truncate text-lg font-semibold text-ink-100">
                     {match.awayTeam.name}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-center gap-3 text-xs text-slate-400">
+              <div className="mt-4 flex items-center justify-center gap-3 text-xs text-ink-300">
                 <span>{match.clockPeriod === 2 ? '2° Tiempo' : '1° Tiempo'}</span>
                 <LiveClockDisplay
                   size="md"
@@ -130,7 +127,7 @@ export function MatchDetailPage() {
                       key={e.id}
                       className={cn(
                         'flex items-center gap-3 rounded-lg border px-3 py-2',
-                        EVENT_STYLE[e.eventType] ?? 'border-pitch-700 bg-pitch-900 text-slate-300',
+                        EVENT_STYLE[e.eventType] ?? 'border-pitch-700 bg-pitch-900 text-ink-200',
                         // Los eventos anulados se muestran tachados: el
                         // "Deshacer" deja rastro de auditoria.
                         e.voidedAtUtc && 'opacity-60 line-through',

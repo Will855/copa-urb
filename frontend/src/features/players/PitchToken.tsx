@@ -39,10 +39,10 @@ export function PitchToken({ player, onSelect, size = 'pitch', className }: Pitc
           big ? 'h-12 w-12 text-lg sm:h-16 sm:w-16 sm:text-2xl' : 'h-11 w-11 text-base',
           player.isSuspended
             ? 'border-rose-500 group-hover:border-rose-400'
-            : 'border-emerald-400/80 group-hover:border-emerald-300',
+            : 'border-pitch-400/80 group-hover:border-pitch-300',
         )}
       >
-        <span className="tabular font-bold text-slate-50">{player.jerseyNumber}</span>
+        <span className="tabular font-bold text-ink-100">{player.jerseyNumber}</span>
 
         {player.isCaptain ? (
           <span
@@ -55,7 +55,7 @@ export function PitchToken({ player, onSelect, size = 'pitch', className }: Pitc
 
         {player.isSuspended ? (
           <span
-            className="absolute -right-1 -bottom-0.5 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-white"
+            className="absolute -right-1 -bottom-0.5 grid h-4 w-4 place-items-center rounded-full bg-rose-500 text-[9px] font-bold text-pitch-950"
             title="Suspendido"
           >
             !
@@ -64,7 +64,7 @@ export function PitchToken({ player, onSelect, size = 'pitch', className }: Pitc
 
         {player.goals > 0 ? (
           <span
-            className="tabular absolute -top-1.5 -right-2 inline-flex items-center gap-0.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-pitch-950"
+            className="tabular absolute -top-1.5 -right-2 inline-flex items-center gap-0.5 rounded-full bg-pitch-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-pitch-950"
             title={`${player.goals} gol${player.goals === 1 ? '' : 'es'}`}
           >
             <Goal className="h-3 w-3" />
@@ -74,7 +74,7 @@ export function PitchToken({ player, onSelect, size = 'pitch', className }: Pitc
       </span>
 
       <span className="max-w-[92px] rounded bg-pitch-950/85 px-1">
-        <span className="line-clamp-2 block text-center text-[11px] leading-tight font-medium text-slate-100">
+        <span className="line-clamp-2 block text-center text-[11px] leading-tight font-medium text-ink-100">
           {player.fullName}
         </span>
       </span>
@@ -92,10 +92,10 @@ export function PitchToken({ player, onSelect, size = 'pitch', className }: Pitc
 export function EmptySlot({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center gap-1 p-1" aria-label={`${label}: sin jugador`}>
-      <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-dashed border-pitch-600 bg-pitch-950/60 text-slate-600 sm:h-14 sm:w-14">
+      <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-dashed border-pitch-600 bg-pitch-950/60 text-ink-400 sm:h-14 sm:w-14">
         —
       </span>
-      <span className="rounded bg-pitch-950/85 px-1 text-[10px] text-slate-500">{label}</span>
+      <span className="rounded bg-pitch-950/85 px-1 text-[10px] text-ink-300">{label}</span>
     </div>
   );
 }

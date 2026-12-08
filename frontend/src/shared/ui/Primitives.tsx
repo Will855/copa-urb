@@ -28,19 +28,19 @@ export function CardHeader({
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
       <div>
-        <h2 className="text-sm font-semibold tracking-wide text-slate-200 uppercase">{title}</h2>
-        {subtitle ? <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p> : null}
+        <h2 className="text-sm font-semibold tracking-wide text-ink-200 uppercase">{title}</h2>
+        {subtitle ? <p className="mt-0.5 text-xs text-ink-300">{subtitle}</p> : null}
       </div>
       {action}
     </div>
   );
 }
 
-export type BadgeTone = 'neutral' | 'emerald' | 'amber' | 'rose' | 'sky' | 'purple';
+export type BadgeTone = 'neutral' | 'brand' | 'amber' | 'rose' | 'sky' | 'purple';
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-pitch-700 text-slate-300 border-pitch-600',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+  neutral: 'bg-pitch-700 text-ink-200 border-pitch-600',
+  brand: 'bg-pitch-500/15 text-pitch-300 border-pitch-500/40',
   amber: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
   rose: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
   sky: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
@@ -73,8 +73,8 @@ export function Badge({
 export function LiveDot({ className }: { className?: string }) {
   return (
     <span className={cn('relative inline-flex h-2.5 w-2.5', className)}>
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pitch-400 opacity-75" />
+      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-pitch-500" />
     </span>
   );
 }
@@ -82,7 +82,7 @@ export function LiveDot({ className }: { className?: string }) {
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg
-      className={cn('h-5 w-5 animate-spin text-slate-400', className)}
+      className={cn('h-5 w-5 animate-spin text-ink-300', className)}
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden
@@ -108,9 +108,9 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-pitch-600 px-6 py-10 text-center">
-      {icon ? <div className="text-slate-500">{icon}</div> : null}
-      <p className="text-sm font-medium text-slate-300">{title}</p>
-      {hint ? <p className="max-w-sm text-xs text-slate-500">{hint}</p> : null}
+      {icon ? <div className="text-ink-300">{icon}</div> : null}
+      <p className="text-sm font-medium text-ink-200">{title}</p>
+      {hint ? <p className="max-w-sm text-xs text-ink-300">{hint}</p> : null}
     </div>
   );
 }

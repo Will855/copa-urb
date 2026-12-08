@@ -113,7 +113,7 @@ export function ClockControls({ disabled }: { disabled?: boolean }) {
         }}
       >
         <MvpSelect value={mvpId} onChange={setMvpId} />
-        <p className="mt-2 text-[11px] text-slate-500">
+        <p className="mt-2 text-[11px] text-ink-300">
           Reglas activas: {rules.halfDurationMinutes} min por tiempo, {rules.timeoutsPerHalf}{' '}
           timeout por equipo.
         </p>
@@ -134,7 +134,7 @@ export function MvpSelect({
 
   if (players.length === 0) {
     return (
-      <p className="rounded-lg border border-pitch-700 bg-pitch-900 px-3 py-2 text-xs text-slate-400">
+      <p className="rounded-lg border border-pitch-700 bg-pitch-900 px-3 py-2 text-xs text-ink-300">
         Sin plantilla cargada: se puede finalizar sin MVP.
       </p>
     );
@@ -146,7 +146,7 @@ export function MvpSelect({
         type="button"
         onClick={() => onChange('')}
         className={`mb-1 w-full rounded px-2 py-1.5 text-left text-xs ${
-          value === '' ? 'bg-emerald-500/20 text-emerald-200' : 'text-slate-400'
+          value === '' ? 'bg-pitch-500/20 text-pitch-300' : 'text-ink-300'
         }`}
       >
         Sin MVP
@@ -157,12 +157,12 @@ export function MvpSelect({
           type="button"
           onClick={() => onChange(p.playerId)}
           className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs ${
-            value === p.playerId ? 'bg-emerald-500/20 text-emerald-200' : 'text-slate-300'
+            value === p.playerId ? 'bg-pitch-500/20 text-pitch-300' : 'text-ink-200'
           }`}
         >
-          <span className="tabular w-6 shrink-0 text-slate-500">{p.jerseyNumber}</span>
+          <span className="tabular w-6 shrink-0 text-ink-300">{p.jerseyNumber}</span>
           <span className="min-w-0 flex-1 truncate">{p.fullName}</span>
-          {p.isGoalkeeper ? <span className="text-[10px] text-slate-500">POR</span> : null}
+          {p.isGoalkeeper ? <span className="text-[10px] text-ink-300">POR</span> : null}
         </button>
       ))}
     </div>

@@ -56,18 +56,18 @@ export function PlayerSheet({
         <div className="flex items-start gap-4">
           <span
             className={cn(
-              'tabular grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-2 bg-pitch-900 text-3xl font-bold text-slate-50',
-              player.isSuspended ? 'border-rose-500' : 'border-emerald-400/80',
+              'tabular grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-2 bg-pitch-900 text-3xl font-bold text-ink-100',
+              player.isSuspended ? 'border-rose-500' : 'border-pitch-400/80',
             )}
           >
             {player.jerseyNumber}
           </span>
 
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg leading-tight font-semibold text-slate-100">
+            <h2 className="text-lg leading-tight font-semibold text-ink-100">
               {player.fullName}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">{player.teamName}</p>
+            <p className="mt-0.5 text-xs text-ink-300">{player.teamName}</p>
             <div className="mt-2 flex flex-wrap gap-1">
               {player.isCaptain ? <Badge tone="sky">Capitan</Badge> : null}
               {player.isGoalkeeper ? <Badge tone="neutral">Portero</Badge> : null}
@@ -79,7 +79,7 @@ export function PlayerSheet({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-pitch-700 hover:text-slate-200"
+            className="rounded-lg p-1 text-ink-300 hover:bg-pitch-700 hover:text-ink-200"
             aria-label="Cerrar ficha"
           >
             <X className="h-5 w-5" />
@@ -100,7 +100,7 @@ export function PlayerSheet({
 
         {/* Lo reportado en los partidos */}
         <section className="mt-5">
-          <h3 className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          <h3 className="text-xs font-semibold tracking-wide text-ink-300 uppercase">
             Reportado en los partidos
           </h3>
 
@@ -110,7 +110,7 @@ export function PlayerSheet({
               <Skeleton className="h-16" />
             </div>
           ) : reports.length === 0 ? (
-            <p className="mt-2 rounded-xl border border-dashed border-pitch-600 px-4 py-6 text-center text-xs text-slate-500">
+            <p className="mt-2 rounded-xl border border-dashed border-pitch-600 px-4 py-6 text-center text-xs text-ink-300">
               Todavia no hay eventos reportados para este jugador.
             </p>
           ) : (
@@ -121,14 +121,14 @@ export function PlayerSheet({
                   className="rounded-xl border border-pitch-700 bg-pitch-900 p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-slate-300">
+                    <p className="text-xs text-ink-200">
                       {r.homeName}
-                      <span className="tabular mx-1.5 font-semibold text-slate-100">
+                      <span className="tabular mx-1.5 font-semibold text-ink-100">
                         {r.homeScore} – {r.awayScore}
                       </span>
                       {r.awayName}
                     </p>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-ink-300">
                       {formatDate(r.scheduledAtUtc)}
                     </span>
                   </div>
@@ -172,7 +172,7 @@ function StatTile({
 }) {
   return (
     <div className="rounded-xl border border-pitch-700 bg-pitch-900 px-3 py-2.5">
-      <dt className="flex items-center gap-1.5 text-[11px] text-slate-400">
+      <dt className="flex items-center gap-1.5 text-[11px] text-ink-300">
         {swatch ? (
           <span
             className={cn(
@@ -184,7 +184,7 @@ function StatTile({
         ) : null}
         {label}
       </dt>
-      <dd className="tabular mt-0.5 text-2xl font-semibold text-slate-100">{value}</dd>
+      <dd className="tabular mt-0.5 text-2xl font-semibold text-ink-100">{value}</dd>
     </div>
   );
 }
@@ -196,13 +196,13 @@ function EventChip({ event }: { event: PlayerReportEvent }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border border-pitch-600 bg-pitch-850 px-2 py-0.5 text-[11px] text-slate-200',
-        voided && 'text-slate-500 line-through',
+        'inline-flex items-center gap-1.5 rounded-full border border-pitch-600 bg-pitch-850 px-2 py-0.5 text-[11px] text-ink-200',
+        voided && 'text-ink-300 line-through',
       )}
     >
       <EventSwatch type={event.eventType} />
       {label} <span className="tabular">{event.matchMinute}&prime;</span>
-      <span className="text-slate-500">{event.period === 2 ? '2°T' : '1°T'}</span>
+      <span className="text-ink-300">{event.period === 2 ? '2°T' : '1°T'}</span>
       {voided ? <span className="text-rose-300 no-underline">Anulado</span> : null}
     </span>
   );
@@ -216,7 +216,7 @@ function EventSwatch({ type }: { type: MatchEventType }) {
     return <span className="h-2.5 w-2 rounded-[2px] bg-rose-500" aria-hidden />;
   }
   if (type === 'GOAL') {
-    return <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden />;
+    return <span className="h-2 w-2 rounded-full bg-pitch-400" aria-hidden />;
   }
-  return <span className="h-2 w-2 rounded-full bg-slate-400" aria-hidden />;
+  return <span className="h-2 w-2 rounded-full bg-ink-400" aria-hidden />;
 }

@@ -1,18 +1,42 @@
 @import 'tailwindcss';
 
 /*
-  Paleta "dark pitch": fondos casi negros con matiz verde, para legibilidad
-  bajo luz nocturna y en exteriores. Los acentos semanticos son los de
-  Tailwind (emerald / amber / rose / sky / purple) y no se redefinen.
+  SISTEMA VISUAL "DARK PITCH"
+  ==========================
+  Este bloque es el UNICO punto de control de la paleta. Cambiar los colores
+  de la aplicacion se hace aqui y en ningun otro sitio: el codigo solo usa
+  tokens (`pitch-*`, `ink-*`), nunca valores literales.
+
+  Origen de la paleta: Coolors 05129139979465981
+    ["36393b", "62a87c", "7ee081", "e5e1ee"]
+
+  - #36393b gris pizarra  -> pitch-600  neutro: bordes y superficies inertes
+  - #62a87c verde salvia  -> pitch-500  color de marca: relleno primario
+  - #7ee081 verde vivo    -> pitch-400  acento: hover, "en vivo", exito, foco
+  - #e5e1ee marfil        -> ink-100    texto principal
+
+  La guia completa (roles, contraste, recetas) esta en
+  .claude/skills/guia-visual/SKILL.md
 */
 @theme {
-  --color-pitch-950: #060b09;
-  --color-pitch-900: #0b1410;
-  --color-pitch-850: #0f1a15;
-  --color-pitch-800: #14231c;
-  --color-pitch-700: #1b2f26;
-  --color-pitch-600: #274235;
-  --color-pitch-500: #3a5a49;
+  /* --- Marca: los cuatro colores de la paleta Coolors --- */
+  --color-pitch-600: #36393b; /* gris pizarra  · borde estandar */
+  --color-pitch-500: #62a87c; /* verde salvia  · relleno primario */
+  --color-pitch-400: #7ee081; /* verde vivo    · acento / en vivo */
+  --color-pitch-300: #a6e5a8; /* verde claro  · texto de acento */
+
+  /* --- Superficies: casi negro con matiz verde, para luz nocturna --- */
+  --color-pitch-950: #060b09; /* fondo de pagina */
+  --color-pitch-900: #0b1410; /* fondo de app */
+  --color-pitch-850: #0f1a15; /* superficie elevada */
+  --color-pitch-800: #14231c; /* tarjeta */
+  --color-pitch-700: #1b2f26; /* hover / borde fuerte */
+
+  /* --- Texto: derivaciones del marfil de la marca --- */
+  --color-ink-100: #e5e1ee; /* principal  */
+  --color-ink-200: #b3aec0; /* secundario */
+  --color-ink-300: #857f91; /* terciario / muted */
+  --color-ink-400: #635d70; /* deshabilitado / decorativo */
 
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, monospace;
 }
@@ -34,7 +58,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-emerald-400);
+    outline: 2px solid var(--color-pitch-400);
     outline-offset: 2px;
   }
 

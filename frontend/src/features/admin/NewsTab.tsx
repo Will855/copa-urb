@@ -89,7 +89,7 @@ export function NewsTab({ tournament }: { tournament: Tournament }) {
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -97,14 +97,14 @@ export function NewsTab({ tournament }: { tournament: Tournament }) {
               <input
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
               />
             </Field>
             <Field label="Categoria">
               <input
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
               />
             </Field>
           </div>
@@ -113,10 +113,10 @@ export function NewsTab({ tournament }: { tournament: Tournament }) {
               value={bodyMd}
               onChange={(e) => setBodyMd(e.target.value)}
               rows={6}
-              className="w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 py-2 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2 text-xs text-ink-200">
             <input
               type="checkbox"
               checked={pinned}
@@ -147,13 +147,13 @@ export function NewsTab({ tournament }: { tournament: Tournament }) {
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     <Badge tone="neutral">{n.category}</Badge>
                     {n.isPinned ? <Badge tone="amber">Fijada</Badge> : null}
-                    <Badge tone={n.isPublished ? 'emerald' : 'neutral'}>
+                    <Badge tone={n.isPublished ? 'brand' : 'neutral'}>
                       {n.isPublished ? 'Publicada' : 'Borrador'}
                     </Badge>
                   </div>
-                  <p className="text-sm font-medium text-slate-100">{n.title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-400">{n.summary}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="text-sm font-medium text-ink-100">{n.title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-ink-300">{n.summary}</p>
+                  <p className="mt-1 text-[11px] text-ink-300">
                     {formatDateTime(n.publishedAtUtc ?? n.createdAtUtc)}
                   </p>
                 </div>
@@ -161,7 +161,7 @@ export function NewsTab({ tournament }: { tournament: Tournament }) {
                   <button
                     type="button"
                     onClick={() => pin.mutate({ id: n.id, isPinned: !n.isPinned })}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-pitch-800 hover:text-amber-300"
+                    className="rounded-lg p-2 text-ink-300 hover:bg-pitch-800 hover:text-amber-300"
                     title={n.isPinned ? 'Quitar de fijadas' : 'Fijar arriba'}
                   >
                     <Pin className="h-4 w-4" />
@@ -169,14 +169,14 @@ export function NewsTab({ tournament }: { tournament: Tournament }) {
                   <button
                     type="button"
                     onClick={() => toggle.mutate({ id: n.id, published: !n.isPublished })}
-                    className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-pitch-800 hover:text-slate-200"
+                    className="rounded-lg px-2 py-1 text-xs text-ink-300 hover:bg-pitch-800 hover:text-ink-200"
                   >
                     {n.isPublished ? 'Despublicar' : 'Publicar'}
                   </button>
                   <button
                     type="button"
                     onClick={() => remove.mutate(n.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-pitch-800 hover:text-rose-300"
+                    className="rounded-lg p-2 text-ink-300 hover:bg-pitch-800 hover:text-rose-300"
                     title="Eliminar"
                   >
                     <Trash2 className="h-4 w-4" />

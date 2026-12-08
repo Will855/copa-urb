@@ -4,6 +4,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useSession } from '@/shared/store/session';
 import type { Role } from '@/shared/api/types';
 import { Button } from '@/shared/ui/Button';
+import { SmartBack } from '@/shared/ui/SmartBack';
 import { Card } from '@/shared/ui/Primitives';
 
 /**
@@ -25,8 +26,8 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
       <div className="mx-auto max-w-lg px-4 py-16">
         <Card className="text-center">
           <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-amber-400" />
-          <h1 className="text-lg font-semibold text-slate-100">Acceso restringido</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="text-lg font-semibold text-ink-100">Acceso restringido</h1>
+          <p className="mt-2 text-sm text-ink-300">
             Esta zona requiere una sesion de {roles.join(' o ')}. Tu sesion actual no tiene ese
             permiso.
           </p>
@@ -34,9 +35,7 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
             <Link to="/login">
               <Button variant="primary">Cambiar de sesion</Button>
             </Link>
-            <Link to="/">
-              <Button variant="secondary">Volver al inicio</Button>
-            </Link>
+            <SmartBack to="/" label="Volver al inicio" variant="button" buttonVariant="secondary" />
           </div>
         </Card>
       </div>

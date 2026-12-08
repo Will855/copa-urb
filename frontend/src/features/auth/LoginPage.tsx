@@ -139,7 +139,7 @@ export function LoginPage() {
                   type="email"
                   autoComplete="username"
                   {...staffForm.register('email')}
-                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
                 />
               </Field>
               <Field label="Contrasena" error={staffForm.formState.errors.password?.message}>
@@ -147,7 +147,7 @@ export function LoginPage() {
                   type="password"
                   autoComplete="current-password"
                   {...staffForm.register('password')}
-                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
                 />
               </Field>
               <Button type="submit" variant="primary" size="lg" block disabled={loading}>
@@ -162,7 +162,7 @@ export function LoginPage() {
                   autoComplete="off"
                   placeholder="OLIVOS"
                   {...captainForm.register('accessCode')}
-                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm uppercase text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm uppercase text-ink-100 placeholder:text-ink-300 focus:border-pitch-500 focus:outline-none"
                 />
               </Field>
               <Field label="PIN" error={captainForm.formState.errors.pin?.message}>
@@ -171,16 +171,16 @@ export function LoginPage() {
                   maxLength={6}
                   autoComplete="one-time-code"
                   {...captainForm.register('pin')}
-                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
                 />
               </Field>
               <Button type="submit" variant="primary" size="lg" block disabled={loading}>
                 <KeyRound className="h-4 w-4" />
                 {loading ? 'Entrando...' : 'Entrar como capitan'}
               </Button>
-              <p className="text-center text-[11px] text-slate-500">
+              <p className="text-center text-[11px] text-ink-300">
                 Si recieniste una invitacion, canjeala primero desde la{' '}
-                <Link to="/" className="text-emerald-400 hover:text-emerald-300">
+                <Link to="/" className="text-pitch-400 hover:text-pitch-300">
                   pagina del torneo
                 </Link>
                 .
@@ -210,7 +210,7 @@ function ModeButton({
       onClick={onClick}
       className={cn(
         'flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-        active ? 'bg-pitch-700 text-slate-100' : 'text-slate-400 hover:text-slate-200',
+        active ? 'bg-pitch-700 text-ink-100' : 'text-ink-300 hover:text-ink-200',
         '[&>svg]:h-4 [&>svg]:w-4',
       )}
     >
@@ -231,7 +231,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-400">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-ink-300">{label}</span>
       {children}
       {error ? <span className="mt-1 block text-[11px] text-rose-300">{error}</span> : null}
     </label>

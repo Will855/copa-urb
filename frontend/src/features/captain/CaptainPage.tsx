@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Lock, Plus, Trash2, UserCheck } from 'lucide-react';
+import { Lock, Plus, Trash2, UserCheck } from 'lucide-react';
+
 import { AppHeader, PageContainer } from '@/app/AppHeader';
 import {
   createCaptainPlayer,
@@ -19,6 +20,7 @@ import { useSession } from '@/shared/store/session';
 import { useServerNow } from '@/shared/utils/useServerNow';
 import { Button } from '@/shared/ui/Button';
 import { Badge, Card, CardHeader, EmptyState, Spinner } from '@/shared/ui/Primitives';
+import { SmartBack } from '@/shared/ui/SmartBack';
 import { useToasts } from '@/shared/ui/Toast';
 import { formatDateTime } from '@/shared/utils/format';
 import type { CaptainRoster } from '@/shared/api/types';
@@ -27,7 +29,7 @@ const redeemSchema = z.object({
   token: z.string().min(3, 'Ingresa el token de invitacion'),
   teamName: z.string().min(2, 'Ingresa el nombre del equipo'),
   urbanization: z.string().min(2, 'Ingresa la urbanizacion'),
-  colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal (ej. #10b981)'),
+  colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal (ej. #62a87c)'),
   captainName: z.string().min(2, 'Ingresa el nombre del capitan'),
   captainPin: z.string().regex(/^\d{6}$/, 'El PIN tiene 6 digitos'),
 });
@@ -84,7 +86,7 @@ export function CaptainPage() {
                 title="Zona de capitan"
                 subtitle="Esta area es para el capitan de un equipo"
               />
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-ink-300">
                 Tu sesion es de administrador: no tiene equipo asociado, asi que no puede ver ni
                 editar una plantilla. Cada capitan gestiona la suya con su codigo y su PIN.
               </p>
@@ -115,12 +117,7 @@ export function CaptainPage() {
     <>
       <AppHeader />
       <PageContainer className="max-w-3xl">
-        <Link
-          to={`/${slug}`}
-          className="mb-3 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Volver al torneo
-        </Link>
+        <SmartBack to={`/${slug}`} label="Volver al torneo" className="mb-3 text-xs text-ink-300 hover:text-ink-200" />
 
         {team.isLoading ? (
           <div className="flex justify-center py-10">
@@ -133,15 +130,15 @@ export function CaptainPage() {
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h1 className="text-xl font-semibold text-slate-100">{team.data.team.name}</h1>
-                  <p className="text-xs text-slate-400">
+                  <h1 className="text-xl font-semibold text-ink-100">{team.data.team.name}</h1>
+                  <p className="text-xs text-ink-300">
                     {team.data.team.urbanization} · codigo{' '}
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-ink-200">
                       {team.data.team.accessCode}
                     </span>
                   </p>
                 </div>
-                <Badge tone={closed ? 'rose' : 'emerald'}>
+                <Badge tone={closed ? 'rose' : 'brand'}>
                   {closed ? 'Inscripciones cerradas' : 'Inscripciones abiertas'}
                 </Badge>
               </div>
@@ -154,7 +151,7 @@ export function CaptainPage() {
                   editarse.
                 </p>
               ) : (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-ink-300">
                   Cierre de inscripciones: {formatDateTime(team.data.registrationDeadlineUtc)}
                 </p>
               )}
@@ -196,7 +193,7 @@ function RedeemPanel({
       token: inviteToken,
       teamName: '',
       urbanization: '',
-      colorHex: '#10b981',
+      colorHex: '#62a87c',
       captainName: '',
       captainPin: '',
     },
@@ -252,7 +249,7 @@ function RedeemPanel({
             maxLength={6}
             placeholder="PIN de 6 digitos"
             {...pinForm.register('pin')}
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
           <Button type="submit" variant="primary" size="lg" block disabled={pinLogin.isPending}>
             <UserCheck className="h-4 w-4" /> Entrar como capitan
@@ -281,32 +278,32 @@ function RedeemPanel({
           <input
             {...form.register('token')}
             placeholder="INV-..."
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 placeholder:text-ink-300 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
         <FormField label="Nombre del equipo" error={form.formState.errors.teamName?.message}>
           <input
             {...form.register('teamName')}
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
         <FormField label="Urbanizacion" error={form.formState.errors.urbanization?.message}>
           <input
             {...form.register('urbanization')}
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
         <FormField label="Color del equipo" error={form.formState.errors.colorHex?.message}>
           <input
             type="color"
             {...form.register('colorHex')}
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-2 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
         <FormField label="Nombre del capitan" error={form.formState.errors.captainName?.message}>
           <input
             {...form.register('captainName')}
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
         <FormField label="PIN de 6 digitos" error={form.formState.errors.captainPin?.message}>
@@ -314,15 +311,15 @@ function RedeemPanel({
             inputMode="numeric"
             maxLength={6}
             {...form.register('captainPin')}
-            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
         <Button type="submit" variant="primary" size="lg" block disabled={redeem.isPending}>
           <Plus className="h-4 w-4" /> {redeem.isPending ? 'Registrando...' : 'Registrar equipo'}
         </Button>
-        <p className="text-center text-[11px] text-slate-500">
+        <p className="text-center text-[11px] text-ink-300">
           Ya tienes equipo?{' '}
-          <a href={`/${slug}/capitan`} className="text-emerald-400 hover:text-emerald-300">
+          <a href={`/${slug}/capitan`} className="text-pitch-400 hover:text-pitch-300">
             Entra con tu codigo y PIN
           </a>
           .
@@ -429,14 +426,14 @@ function RosterPanel({
             <FormField label="Nombre completo" error={form.formState.errors.fullName?.message}>
               <input
                 {...form.register('fullName')}
-                className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
               />
             </FormField>
             <FormField label="Dorsal" error={form.formState.errors.jerseyNumber?.message}>
               <input
                 type="number"
                 {...form.register('jerseyNumber')}
-                className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
               />
             </FormField>
           </div>
@@ -445,7 +442,7 @@ function RosterPanel({
             <p className="text-[11px] text-amber-300">Ese dorsal ya esta en la plantilla.</p>
           ) : null}
 
-          <label className="flex items-center gap-2 text-xs text-slate-300">
+          <label className="flex items-center gap-2 text-xs text-ink-200">
             <input type="checkbox" {...form.register('isGoalkeeper')} className="h-4 w-4" />
             Es portero
           </label>
@@ -467,11 +464,11 @@ function RosterPanel({
         <ul className="divide-y divide-pitch-800">
           {roster.players.map((p) => (
             <li key={p.id} className="flex items-center gap-3 py-2.5">
-              <span className="tabular grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-pitch-700 text-sm font-bold text-slate-200">
+              <span className="tabular grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-pitch-700 text-sm font-bold text-ink-200">
                 {p.jerseyNumber}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-100">{p.fullName}</p>
+                <p className="truncate text-sm font-medium text-ink-100">{p.fullName}</p>
                 <div className="mt-0.5 flex flex-wrap gap-1">
                   {p.isCaptain ? <Badge tone="sky">Capitan</Badge> : null}
                   {p.isGoalkeeper ? <Badge tone="neutral">Portero</Badge> : null}
@@ -484,7 +481,7 @@ function RosterPanel({
                     onClick={() =>
                       toggleCaptain.mutate({ id: p.id, isCaptain: !p.isCaptain })
                     }
-                    className="rounded-lg p-2 text-slate-400 hover:bg-pitch-800 hover:text-sky-300"
+                    className="rounded-lg p-2 text-ink-300 hover:bg-pitch-800 hover:text-sky-300"
                     title={p.isCaptain ? 'Quitar capitania' : 'Transferir capitania'}
                   >
                     <UserCheck className="h-4 w-4" />
@@ -492,7 +489,7 @@ function RosterPanel({
                   <button
                     type="button"
                     onClick={() => remove.mutate(p.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-pitch-800 hover:text-rose-300"
+                    className="rounded-lg p-2 text-ink-300 hover:bg-pitch-800 hover:text-rose-300"
                     title="Dar de baja"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -518,7 +515,7 @@ function FormField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-400">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-ink-300">{label}</span>
       {children}
       {error ? <span className="mt-1 block text-[11px] text-rose-300">{error}</span> : null}
     </label>

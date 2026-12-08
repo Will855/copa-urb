@@ -33,10 +33,10 @@ export const useToasts = create<ToastState>()((set) => ({
 
 const TONE_STYLES: Record<ToastTone, string> = {
   info: 'border-sky-500/40 bg-sky-500/10 text-sky-100',
-  success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100',
+  success: 'border-pitch-500/40 bg-pitch-500/10 text-pitch-300',
   warning: 'border-amber-500/40 bg-amber-500/10 text-amber-100',
   error: 'border-rose-500/40 bg-rose-500/10 text-rose-100',
-  offline: 'border-pitch-600 bg-pitch-800 text-slate-200',
+  offline: 'border-pitch-600 bg-pitch-800 text-ink-200',
 };
 
 const TONE_ICONS: Record<ToastTone, typeof Info> = {

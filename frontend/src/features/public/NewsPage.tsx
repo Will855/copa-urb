@@ -36,10 +36,10 @@ export function NewsPage() {
       <AppHeader />
       <PageContainer>
         <header className="mb-5">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
             Noticias y comunicados
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-ink-300">
             Avisos de jornada, sanciones, apertura de inscripciones y champions.
           </p>
         </header>
@@ -49,12 +49,12 @@ export function NewsPage() {
             value={tournamentSlug}
             onChange={(e) => setTournamentSlug(e.target.value)}
             placeholder="Slug del torneo (opcional)"
-            className="h-10 flex-1 rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="h-10 flex-1 rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-ink-100 placeholder:text-ink-300 focus:border-pitch-500 focus:outline-none"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="h-10 rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-slate-200 focus:border-emerald-500 focus:outline-none"
+            className="h-10 rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-ink-200 focus:border-pitch-500 focus:outline-none"
           >
             <option value="">Todas las categorias</option>
             {categories.map((c) => (
@@ -80,15 +80,15 @@ export function NewsPage() {
                   <Badge tone="neutral">{n.category}</Badge>
                   {n.isPinned ? <Badge tone="amber">Fijada</Badge> : null}
                   {n.publishedAtUtc ? (
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-ink-300">
                       {formatDateTime(n.publishedAtUtc)}
                     </span>
                   ) : null}
                 </div>
-                <h2 className="text-base font-semibold text-slate-100">{n.title}</h2>
-                <p className="mt-1 text-sm text-slate-400">{n.summary}</p>
+                <h2 className="text-base font-semibold text-ink-100">{n.title}</h2>
+                <p className="mt-1 text-sm text-ink-300">{n.summary}</p>
                 {n.bodyMd ? (
-                  <div className="mt-3 border-t border-pitch-700 pt-3 text-sm leading-relaxed text-slate-300 [&_a]:text-emerald-400 [&_li]:ml-4 [&_p]:mb-2 [&_ul]:list-disc">
+                  <div className="mt-3 border-t border-pitch-700 pt-3 text-sm leading-relaxed text-ink-200 [&_a]:text-pitch-400 [&_li]:ml-4 [&_p]:mb-2 [&_ul]:list-disc">
                     <Suspense fallback={<Skeleton className="h-16 w-full" />}>
                       <Markdown>{n.bodyMd}</Markdown>
                     </Suspense>

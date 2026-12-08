@@ -82,12 +82,12 @@ export function PitchRoster({ slug }: { slug: string }) {
               className={cn(
                 'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                 active
-                  ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200'
-                  : 'border-pitch-600 bg-pitch-900 text-slate-300 hover:border-pitch-500 hover:text-slate-100',
+                  ? 'border-pitch-500/60 bg-pitch-500/15 text-pitch-300'
+                  : 'border-pitch-600 bg-pitch-900 text-ink-200 hover:border-pitch-500 hover:text-ink-100',
               )}
             >
               {t.teamName}
-              <span className="tabular ml-1.5 text-[10px] text-slate-500">
+              <span className="tabular ml-1.5 text-[10px] text-ink-300">
                 {t.players.length}
               </span>
             </button>
@@ -127,12 +127,12 @@ export function PitchRoster({ slug }: { slug: string }) {
 
       {/* Suplentes */}
       <section className="mt-5">
-        <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+        <h3 className="mb-2 text-xs font-semibold tracking-wide text-ink-300 uppercase">
           Suplentes{' '}
-          <span className="tabular text-slate-500">({lineup.bench.length})</span>
+          <span className="tabular text-ink-300">({lineup.bench.length})</span>
         </h3>
         {lineup.bench.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-300">
             Sin suplentes: la plantilla tiene exactamente cinco jugadores.
           </p>
         ) : (
@@ -150,8 +150,8 @@ export function PitchRoster({ slug }: { slug: string }) {
         )}
       </section>
 
-      <details className="mt-4 text-[11px] text-slate-500">
-        <summary className="cursor-pointer hover:text-slate-300">
+      <details className="mt-4 text-[11px] text-ink-300">
+        <summary className="cursor-pointer hover:text-ink-200">
           Formacion 1-2-2 estimada
         </summary>
         <p className="mt-1 max-w-prose leading-relaxed">
@@ -186,7 +186,7 @@ function LineLabel({
 
   return (
     <span
-      className="pointer-events-none absolute text-[9px] font-semibold tracking-widest text-emerald-200/45 uppercase"
+      className="pointer-events-none absolute text-[9px] font-semibold tracking-widest text-pitch-300/45 uppercase"
       style={
         orientation === 'portrait'
           ? { left: '2%', top, transform: 'translateY(-50%)' }

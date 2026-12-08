@@ -61,7 +61,7 @@ export function InvitationsTab({ tournament }: { tournament: Tournament }) {
       <CardHeader
         title="Invitaciones"
         subtitle="Un token por urbanizacion para que el capitan registre su equipo"
-        action={<Ticket className="h-4 w-4 text-slate-500" />}
+        action={<Ticket className="h-4 w-4 text-ink-300" />}
       />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -71,7 +71,7 @@ export function InvitationsTab({ tournament }: { tournament: Tournament }) {
               value={urbanization}
               onChange={(e) => setUrbanization(e.target.value)}
               placeholder="Bosque Norte"
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 placeholder:text-ink-300 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
         </div>
@@ -95,9 +95,9 @@ export function InvitationsTab({ tournament }: { tournament: Tournament }) {
           {items.map((inv) => (
             <li key={inv.id} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-100">{inv.urbanization}</p>
-                <p className="truncate font-mono text-xs text-slate-400">{inv.token}</p>
-                <p className="text-[11px] text-slate-500">
+                <p className="truncate text-sm font-medium text-ink-100">{inv.urbanization}</p>
+                <p className="truncate font-mono text-xs text-ink-300">{inv.token}</p>
+                <p className="text-[11px] text-ink-300">
                   Creada {formatDateTime(inv.createdAtUtc)}
                   {inv.redeemedAtUtc ? ` · canjeada ${formatDateTime(inv.redeemedAtUtc)}` : ''}
                 </p>
@@ -105,7 +105,7 @@ export function InvitationsTab({ tournament }: { tournament: Tournament }) {
 
               <Badge
                 tone={
-                  inv.status === 'AVAILABLE' ? 'emerald' : inv.status === 'REDEEMED' ? 'sky' : 'rose'
+                  inv.status === 'AVAILABLE' ? 'brand' : inv.status === 'REDEEMED' ? 'sky' : 'rose'
                 }
               >
                 {inv.status}

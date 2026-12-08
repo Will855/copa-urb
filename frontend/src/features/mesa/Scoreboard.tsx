@@ -45,11 +45,11 @@ export function Scoreboard() {
               clockSkewMs: skewMs,
             }}
           />
-          <span className="rounded-full bg-pitch-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+          <span className="rounded-full bg-pitch-800 px-2 py-0.5 text-[11px] font-medium text-ink-200">
             {snapshot.clock.period === 2 ? '2° Tiempo' : '1° Tiempo'}
           </span>
           {snapshot.status === 'FINISHED' ? (
-            <span className="rounded-full bg-pitch-800 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
+            <span className="rounded-full bg-pitch-800 px-2 py-0.5 text-[11px] font-semibold text-ink-200">
               FINALIZADO
             </span>
           ) : null}
@@ -90,12 +90,12 @@ function TeamSide({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-      <p className="truncate text-center text-sm font-semibold text-slate-100 sm:text-base">
+      <p className="truncate text-center text-sm font-semibold text-ink-100 sm:text-base">
         {name}
       </p>
       <p
         data-testid={`score-${side}`}
-        className="tabular text-center text-4xl leading-none font-bold text-emerald-400 sm:text-5xl"
+        className="tabular text-center text-4xl leading-none font-bold text-pitch-400 sm:text-5xl"
       >
         {score}
       </p>
@@ -105,14 +105,14 @@ function TeamSide({
             'tabular rounded px-1.5 py-0.5',
             foulWarning
               ? 'bg-amber-500/20 font-semibold text-amber-300'
-              : 'bg-pitch-800 text-slate-400',
+              : 'bg-pitch-800 text-ink-200',
           )}
           title={`Faltas acumuladas del periodo (limite ${foulLimit})`}
         >
           FALTAS {fouls}/{foulLimit}
         </span>
         <span
-          className="tabular rounded bg-pitch-800 px-1.5 py-0.5 text-slate-400"
+          className="tabular rounded bg-pitch-800 px-1.5 py-0.5 text-ink-200"
           title={`Timeouts usados del periodo (limite ${maxTimeouts})`}
         >
           TA {timeouts}/{maxTimeouts}

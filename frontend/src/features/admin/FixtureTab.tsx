@@ -126,7 +126,7 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
             <select
               value={homeTeamId}
               onChange={(e) => setHomeTeamId(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             >
               <option value="">Selecciona</option>
               {teams.map((t) => (
@@ -140,7 +140,7 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
             <select
               value={awayTeamId}
               onChange={(e) => setAwayTeamId(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             >
               <option value="">Selecciona</option>
               {teams.map((t) => (
@@ -155,14 +155,14 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
               type="datetime-local"
               value={scheduledAt}
               onChange={(e) => setScheduledAt(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Fase">
             <input
               value={phase}
               onChange={(e) => setPhase(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
         </div>
@@ -193,7 +193,7 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
               type="datetime-local"
               value={rrStart}
               onChange={(e) => setRrStart(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Minutos entre rondas">
@@ -201,7 +201,7 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={rrInterval}
               onChange={(e) => setRrInterval(e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <div className="flex items-end">
@@ -225,17 +225,17 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
             {items.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-ink-300">
                     {formatDateTime(m.scheduledAtUtc)} · {m.phase}
                   </p>
-                  <p className="truncate text-sm text-slate-100">
+                  <p className="truncate text-sm text-ink-100">
                     <span className="tabular font-semibold">
                       {m.homeScore} - {m.awayScore}
                     </span>{' '}
                     · {m.clockPeriod === 2 ? '2°' : '1°'} tiempo
                   </p>
                 </div>
-                <Badge tone={m.status === 'LIVE' ? 'emerald' : 'neutral'}>
+                <Badge tone={m.status === 'LIVE' ? 'brand' : 'neutral'}>
                   {matchStatusLabel(m.status)}
                 </Badge>
                 <Button
@@ -266,7 +266,7 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
                 type="number"
                 value={override.home}
                 onChange={(e) => setOverride({ ...override, home: e.target.value })}
-                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
               />
             </Field>
             <Field label="Goles visitante">
@@ -274,7 +274,7 @@ export function FixtureTab({ tournament }: { tournament: Tournament }) {
                 type="number"
                 value={override.away}
                 onChange={(e) => setOverride({ ...override, away: e.target.value })}
-                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
               />
             </Field>
             <div className="flex items-end gap-2">

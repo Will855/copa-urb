@@ -79,17 +79,17 @@ function render(size) {
       let g0 = Math.round(20 + vignette * 10);
       let b0 = Math.round(16 + vignette * 8);
 
-      // Balon: circulo emerald con un borde claro.
+      // Balon: circulo con el verde de marca (#62a87c) y un borde claro.
       if (d <= r) {
         const t = d / r;
-        r0 = Math.round(16 + t * 10);
-        g0 = Math.round(190 - t * 40);
-        b0 = Math.round(110 - t * 30);
+        r0 = Math.round(98 + t * 10);
+        g0 = Math.round(168 - t * 40);
+        b0 = Math.round(124 - t * 30);
       }
       if (d > r && d <= r * 1.08) {
-        r0 = 209;
-        g0 = 250;
-        b0 = 229;
+        r0 = 166;
+        g0 = 229;
+        b0 = 168;
       }
       // Pentagono central (marca del balon).
       const pent = Math.abs(dx) * 0.9 + Math.abs(dy) * 1.5;

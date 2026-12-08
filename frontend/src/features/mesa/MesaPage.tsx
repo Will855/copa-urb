@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Clock, MonitorSmartphone, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Clock, MonitorSmartphone, RefreshCw } from 'lucide-react';
+
 import { getSchedule } from '@/shared/api/public';
 import { useMesaStore } from '@/features/mesa/store';
 import { useMesaSocket } from '@/features/mesa/useMesaSocket';
@@ -11,6 +12,7 @@ import { EventControls } from '@/features/mesa/EventControls';
 import { ActaPanel } from '@/features/mesa/ActaPanel';
 import { PresenceBadge, SyncBadge } from '@/features/mesa/StatusBar';
 import { Button } from '@/shared/ui/Button';
+import { SmartBack } from '@/shared/ui/SmartBack';
 import { Badge, Card, CardHeader, EmptyState, Spinner } from '@/shared/ui/Primitives';
 import { useToasts } from '@/shared/ui/Toast';
 import { useSession } from '@/shared/store/session';
@@ -88,17 +90,15 @@ export function MesaPage() {
       {/* Barra de estado: red, presencia y salida */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-pitch-800 bg-pitch-900 px-3 py-2">
         <div className="flex items-center gap-2">
-          <Link
+          <SmartBack
             to={`/${slug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-pitch-600 px-2.5 py-1.5 text-xs text-slate-300 hover:text-slate-100"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Salir
-          </Link>
+            label="Salir"
+            className="rounded-lg border border-pitch-600 px-2.5 py-1.5 text-xs text-ink-200 hover:text-ink-100"
+          />
           <select
             value={matchId ?? ''}
             onChange={(e) => setParams({ match: e.target.value })}
-            className="h-8 max-w-[220px] rounded-lg border border-pitch-600 bg-pitch-950 px-2 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+            className="h-8 max-w-[220px] rounded-lg border border-pitch-600 bg-pitch-950 px-2 text-xs text-ink-200 focus:border-pitch-500 focus:outline-none"
             aria-label="Partido en la mesa"
           >
             {matches.length === 0 ? <option value="">Sin partidos</option> : null}
@@ -162,7 +162,7 @@ export function MesaPage() {
               {conflicts.map((c) => (
                 <li key={c.clientMutationId} className="flex items-start gap-2 text-xs">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
-                  <span className="text-slate-300">
+                  <span className="text-ink-200">
                     <span className="font-semibold text-rose-200">{c.commandType}</span> — {c.message}
                   </span>
                 </li>
@@ -178,7 +178,7 @@ export function MesaPage() {
               <button
                 type="button"
                 onClick={clearError}
-                className="shrink-0 text-[11px] text-slate-400 underline"
+                className="shrink-0 text-[11px] text-ink-300 underline"
               >
                 Cerrar
               </button>
@@ -187,7 +187,7 @@ export function MesaPage() {
         ) : null}
       </main>
 
-      <footer className="border-t border-pitch-800 px-3 py-2 text-center text-[11px] text-slate-600">
+      <footer className="border-t border-pitch-800 px-3 py-2 text-center text-[11px] text-ink-300">
         Consola de mesa tecnica · dispositivo {useMesaStore.getState().deviceId.slice(0, 8)} ·
         estado {netStatus}
         {role === 'ADMIN' ? ' · sesion admin' : ''}
@@ -253,7 +253,7 @@ function OperatorRole() {
         <CardHeader
           title={operatorRole === 'CLOCK' ? 'Operador 1 — Reloj' : 'Operador 2 — Eventos'}
           subtitle="Este dispositivo opera con este rol. La otra tablet maneja el resto."
-          action={<Badge tone="emerald">Activo</Badge>}
+          action={<Badge tone="brand">Activo</Badge>}
         />
         {operatorRole === 'CLOCK' ? <ClockControls /> : <EventControls />}
       </Card>
@@ -297,7 +297,7 @@ function OperatorRole() {
               <p className="text-xs text-amber-100">
                 El rol ya lo tiene otro dispositivo. Puedes:
               </p>
-              <ul className="mt-2 list-disc pl-5 text-[11px] text-slate-300">
+              <ul className="mt-2 list-disc pl-5 text-[11px] text-ink-200">
                 <li>
                   Esperar a que la otra tablet libere el rol, o apagar esa tablet y recargar
                   esta.
@@ -341,7 +341,7 @@ function OperatorRole() {
         />
       </div>
 
-      <p className="mt-3 text-[11px] text-slate-500">
+      <p className="mt-3 text-[11px] text-ink-300">
         El servidor es la autoridad: cada comando lleva un identificador unico generado al tocar
         el boton, de modo que un reintento nunca duplica un gol.
       </p>
@@ -375,14 +375,14 @@ function RoleCard({
       data-testid={`role-${title.includes('1') ? 'clock' : 'events'}`}
       className={cn(
         'flex min-h-[72px] flex-col items-start justify-center gap-1 rounded-2xl border border-pitch-600 bg-pitch-850 p-4 text-left transition-colors',
-        'hover:border-emerald-500 hover:bg-pitch-800 disabled:opacity-50',
+        'hover:border-pitch-500 hover:bg-pitch-800 disabled:opacity-50',
       )}
     >
-      <span className="flex items-center gap-2 text-base font-semibold text-slate-100">
+      <span className="flex items-center gap-2 text-base font-semibold text-ink-100">
         {icon}
         {title}
       </span>
-      <span className="text-xs text-slate-400">{subtitle}</span>
+      <span className="text-xs text-ink-300">{subtitle}</span>
     </button>
   );
 }

@@ -105,8 +105,8 @@ function TeamEvents({
   return (
     <div className="rounded-2xl border border-pitch-700 bg-pitch-900 p-3">
       <div className="mb-3">
-        <p className="text-[11px] tracking-wide text-slate-500">{subtitle}</p>
-        <p className="truncate text-sm font-semibold text-slate-100">{title}</p>
+        <p className="text-[11px] tracking-wide text-ink-300">{subtitle}</p>
+        <p className="truncate text-sm font-semibold text-ink-100">{title}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -201,13 +201,13 @@ function PlayerPicker({
             type="button"
             data-testid={`dorsal-${p.jerseyNumber}`}
             onClick={() => onConfirm(p.playerId)}
-            className="tabular flex h-14 flex-col items-center justify-center rounded-xl border border-pitch-600 bg-pitch-850 text-base font-bold text-slate-100 transition-colors hover:border-emerald-500 hover:text-emerald-300"
+            className="tabular flex h-14 flex-col items-center justify-center rounded-xl border border-pitch-600 bg-pitch-850 text-base font-bold text-ink-100 transition-colors hover:border-pitch-500 hover:text-pitch-300"
           >
             {p.jerseyNumber}
           </button>
         ))}
         {roster.length === 0 ? (
-          <p className="col-span-full py-4 text-center text-xs text-slate-500">
+          <p className="col-span-full py-4 text-center text-xs text-ink-300">
             No hay plantilla cargada para este equipo.
           </p>
         ) : null}

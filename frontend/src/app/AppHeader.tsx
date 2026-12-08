@@ -27,17 +27,17 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
     <header className="sticky top-0 z-40 border-b border-pitch-700 bg-pitch-950/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-400">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-pitch-500/15 text-pitch-400">
             <ShieldCheck className="h-5 w-5" />
           </span>
-          <span className="text-base font-semibold tracking-tight text-slate-100">
-            Futsal<span className="text-emerald-400">Pro</span>
+          <span className="text-base font-semibold tracking-tight text-ink-100">
+            Futsal<span className="text-pitch-400">Pro</span>
           </span>
         </Link>
 
         <nav className="flex items-center gap-2">
           {role ? (
-            <Badge tone={role === 'ADMIN' ? 'purple' : role === 'REFEREE' ? 'sky' : 'emerald'}>
+            <Badge tone={role === 'ADMIN' ? 'purple' : role === 'REFEREE' ? 'sky' : 'brand'}>
               {ROLE_LABEL[role] ?? role}
               {fullName ? ` · ${fullName}` : ''}
             </Badge>
@@ -46,7 +46,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
           {!compact ? (
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-pitch-600 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-pitch-500 hover:text-slate-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-pitch-600 px-3 py-1.5 text-xs font-medium text-ink-200 transition-colors hover:border-pitch-500 hover:text-ink-100"
             >
               <KeyRound className="h-3.5 w-3.5" />
               Acceso Roles
@@ -57,7 +57,7 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
             <button
               type="button"
               onClick={clear}
-              className="rounded-lg p-2 text-slate-400 hover:bg-pitch-800 hover:text-slate-100"
+              className="rounded-lg p-2 text-ink-300 hover:bg-pitch-800 hover:text-ink-100"
               aria-label="Cerrar sesion"
               title="Cerrar sesion"
             >

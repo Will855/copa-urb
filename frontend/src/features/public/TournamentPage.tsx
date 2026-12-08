@@ -1,9 +1,11 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarDays, Trophy, Users } from 'lucide-react';
+import { CalendarDays, Trophy, Users } from 'lucide-react';
+
 import { AppHeader, PageContainer } from '@/app/AppHeader';
 import { getSchedule, getStandings, getTournament, getAwards } from '@/shared/api/public';
 import { Badge, Card, CardHeader, EmptyState, LiveDot, Skeleton } from '@/shared/ui/Primitives';
+import { SmartBack } from '@/shared/ui/SmartBack';
 import { LiveClockDisplay } from '@/shared/ui/LiveClockDisplay';
 import { StandingsTable } from '@/features/public/StandingsTable';
 import { AwardsPanel } from '@/features/public/AwardsPanel';
@@ -51,26 +53,21 @@ export function TournamentPage() {
     <>
       <AppHeader />
       <PageContainer>
-        <Link
-          to="/"
-          className="mb-3 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Volver al inicio
-        </Link>
+        <SmartBack to="/" label="Volver al inicio" className="mb-3 text-xs text-ink-300 hover:text-ink-200" />
 
         <header className="mb-5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-100">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
               {tournament.data?.name ?? slug}
             </h1>
             {tournament.data ? (
-              <Badge tone={tournament.data.status === 'IN_PROGRESS' ? 'emerald' : 'sky'}>
+              <Badge tone={tournament.data.status === 'IN_PROGRESS' ? 'brand' : 'sky'}>
                 {tournament.data.status === 'IN_PROGRESS' ? 'En curso' : tournament.data.status}
               </Badge>
             ) : null}
           </div>
           {tournament.data ? (
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-ink-300">
               {tournament.data.halfDurationMinutes} min por tiempo ·{' '}
               {tournament.data.timeoutsPerHalf} timeout por equipo ·{' '}
               {tournament.data.accumulatedFoulsLimit} faltas acumuladas
@@ -87,8 +84,8 @@ export function TournamentPage() {
               className={cn(
                 'flex-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
                 tab === t.key
-                  ? 'bg-pitch-700 text-slate-100'
-                  : 'text-slate-400 hover:bg-pitch-800 hover:text-slate-200',
+                  ? 'bg-pitch-700 text-ink-100'
+                  : 'text-ink-300 hover:bg-pitch-800 hover:text-ink-200',
               )}
             >
               {t.label}
@@ -129,24 +126,24 @@ function MatchesTab({
   return (
     <div className="space-y-5">
       {live ? (
-        <Card className="border-emerald-500/40 bg-emerald-500/5">
-          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-emerald-300">
+        <Card className="border-pitch-500/40 bg-pitch-500/5">
+          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-pitch-300">
             <LiveDot />
             EN VIVO
-            <span className="text-slate-400">· {live.phase}</span>
+            <span className="text-ink-300">· {live.phase}</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1 text-right">
-              <p className="truncate text-lg font-semibold text-slate-100">{live.homeTeam.name}</p>
+              <p className="truncate text-lg font-semibold text-ink-100">{live.homeTeam.name}</p>
             </div>
-            <p className="tabular shrink-0 text-4xl font-bold text-slate-50">
+            <p className="tabular shrink-0 text-4xl font-bold text-ink-100">
               {live.homeScore} - {live.awayScore}
             </p>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg font-semibold text-slate-100">{live.awayTeam.name}</p>
+              <p className="truncate text-lg font-semibold text-ink-100">{live.awayTeam.name}</p>
             </div>
           </div>
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 flex items-center justify-between text-xs text-ink-300">
             <span>{live.clockPeriod === 2 ? '2° Tiempo' : '1° Tiempo'}</span>
             <LiveClockDisplay
               size="md"
@@ -159,7 +156,7 @@ function MatchesTab({
             />
             <Link
               to={`/${slug}/partidos/${live.id}`}
-              className="text-emerald-400 hover:text-emerald-300"
+              className="text-pitch-400 hover:text-pitch-300"
             >
               Ver acta
             </Link>
@@ -171,7 +168,7 @@ function MatchesTab({
         <CardHeader
           title="Calendario"
           subtitle={`${rest.length} partidos programados`}
-          action={<CalendarDays className="h-4 w-4 text-slate-500" />}
+          action={<CalendarDays className="h-4 w-4 text-ink-300" />}
         />
         {rest.length === 0 ? (
           <EmptyState title="No hay partidos programados" />
@@ -229,7 +226,7 @@ function PlayersTab({ slug }: { slug: string }) {
       <CardHeader
         title="Planteles"
         subtitle="La cancha de cada equipo; toca una ficha para ver su reporte"
-        action={<Users className="h-4 w-4 text-slate-500" />}
+        action={<Users className="h-4 w-4 text-ink-300" />}
       />
       <PlayersExplorer slug={slug} />
     </Card>

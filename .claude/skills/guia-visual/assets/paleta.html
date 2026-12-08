@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guia visual — Copa Urb / FutsalPro</title>
+<style>
+  :root {
+    --pitch-950: #060b09;
+    --pitch-900: #0b1410;
+    --pitch-850: #0f1a15;
+    --pitch-800: #14231c;
+    --pitch-700: #1b2f26;
+    --pitch-600: #36393b;
+    --pitch-500: #62a87c;
+    --pitch-400: #7ee081;
+    --pitch-300: #a6e5a8;
+    --ink-100: #e5e1ee;
+    --ink-200: #b3aec0;
+    --ink-300: #857f91;
+    --ink-400: #635d70;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --sky: #0ea5e9;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--pitch-950);
+    color: var(--ink-100);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 20px 96px; }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-300);
+       margin: 48px 0 16px; font-weight: 600; }
+  h3 { font-size: 13px; color: var(--ink-200); margin: 0 0 8px; font-weight: 600; }
+  p  { margin: 0 0 12px; color: var(--ink-200); max-width: 62ch; }
+  .sub { color: var(--ink-300); font-size: 14px; }
+  code { font: 13px/1.4 ui-monospace, "JetBrains Mono", SFMono-Regular, monospace; color: var(--pitch-300); }
+
+  /* --- marca --- */
+  .brand { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .swatch { border-radius: 16px; padding: 20px; min-height: 132px; display: flex; flex-direction: column; justify-content: space-between;
+            border: 1px solid rgba(255,255,255,.07); }
+  .swatch .hex { font: 600 15px ui-monospace, monospace; }
+  .swatch .name { font-size: 13px; opacity: .92; }
+  .swatch .role { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; opacity: .62; }
+  .s1 { background: var(--pitch-600); }
+  .s2 { background: var(--pitch-500); color: var(--pitch-950); }
+  .s3 { background: var(--pitch-400); color: var(--pitch-950); }
+  .s4 { background: var(--ink-100); color: var(--pitch-950); }
+
+  /* --- rampas --- */
+  .ramp { display: grid; gap: 8px; }
+  .ramp-row { display: grid; grid-template-columns: 128px 1fr; gap: 12px; align-items: stretch; }
+  .ramp-label { display: flex; flex-direction: column; justify-content: center; }
+  .ramp-label b { font-size: 13px; font-weight: 600; }
+  .ramp-label span { font-size: 11px; color: var(--ink-300); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+  .chip { border-radius: 12px; padding: 12px 10px; min-height: 74px; border: 1px solid rgba(255,255,255,.06);
+          display: flex; flex-direction: column; justify-content: space-between; }
+  .chip .t { font: 600 12px ui-monospace, monospace; }
+  .chip .h { font: 11px ui-monospace, monospace; opacity: .66; }
+
+  /* --- tabla de contraste --- */
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--pitch-700); padding: 8px 10px; text-align: left; }
+  th { background: var(--pitch-850); color: var(--ink-200); font-weight: 600; font-size: 12px; }
+  td { color: var(--ink-200); font: 12px/1.4 ui-monospace, monospace; }
+  tr > :first-child { color: var(--ink-100); font-weight: 600; }
+  .pass { color: var(--pitch-300); }
+  .fail { color: var(--rose); }
+
+  /* --- componentes --- */
+  .demo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500;
+         font-size: 14px; padding: 0 16px; height: 44px; border-radius: 8px; border: 0; cursor: pointer;
+         transition: background-color .15s ease, color .15s ease; }
+  .btn.primary { background: var(--pitch-500); color: var(--pitch-950); }
+  .btn.primary:hover { background: var(--pitch-400); }
+  .btn.secondary { background: var(--pitch-800); color: var(--ink-100); border: 1px solid var(--pitch-600); }
+  .btn.secondary:hover { background: var(--pitch-700); }
+  .btn.ghost { background: transparent; color: var(--ink-200); }
+  .btn.ghost:hover { background: var(--pitch-800); color: var(--ink-100); }
+  .btn.danger { background: #e11d48; color: #fff; }
+  .btn.success { background: var(--pitch-400); color: var(--pitch-950); }
+  .btn.info { background: #0284c7; color: #fff; }
+  .btn.xl { height: 72px; font-size: 18px; border-radius: 16px; padding: 0 24px; font-weight: 600; }
+  .btn.lg { height: 56px; font-size: 16px; border-radius: 12px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500;
+           padding: 2px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+  .b-neutral { background: rgba(27,47,38,.9); color: var(--ink-200); border-color: var(--pitch-600); }
+  .b-brand   { background: rgba(98,168,124,.15); color: var(--pitch-300); border-color: rgba(98,168,124,.4); }
+  .b-amber   { background: rgba(245,158,11,.15); color: #fcd34d; border-color: rgba(245,158,11,.4); }
+  .b-rose    { background: rgba(244,63,94,.15); color: #fda4af; border-color: rgba(244,63,94,.4); }
+  .b-sky     { background: rgba(14,165,233,.15); color: #7dd3fc; border-color: rgba(14,165,233,.4); }
+  .b-purple  { background: rgba(168,85,247,.15); color: #d8b4fe; border-color: rgba(168,85,247,.4); }
+
+  .card { background: color-mix(in oklab, var(--pitch-900) 92%, transparent);
+          border: 1px solid color-mix(in oklab, var(--pitch-600) 55%, transparent);
+          border-radius: 16px; padding: 16px; max-width: 340px; }
+  .card h4 { margin: 0 0 4px; font-size: 14px; }
+  .card p { margin: 0; font-size: 13px; color: var(--ink-300); }
+  .live { position: relative; display: inline-flex; width: 10px; height: 10px; }
+  .live::before { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--pitch-400); opacity: .75; animation: ping 1.6s ease-out infinite; }
+  .live::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: var(--pitch-500); }
+  @keyframes ping { 0% { transform: scale(1); opacity: .75 } 100% { transform: scale(2.4); opacity: 0 } }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .clock { font: 700 44px/1 ui-monospace, monospace; color: var(--ink-100); }
+  .empty { border: 1px dashed var(--pitch-600); border-radius: 16px; padding: 40px 24px; text-align: center; }
+  .empty p { margin: 0; font-size: 13px; color: var(--ink-300); }
+  input.demo-input { height: 40px; width: 100%; max-width: 340px; border-radius: 8px;
+                     border: 1px solid var(--pitch-600); background: var(--pitch-900);
+                     color: var(--ink-100); padding: 0 12px; font-size: 14px; }
+  input.demo-input::placeholder { color: var(--ink-300); }
+  input.demo-input:focus { border-color: var(--pitch-500); outline: 2px solid var(--pitch-400); outline-offset: 2px; }
+  .note { font-size: 12px; color: var(--ink-300); margin-top: 10px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Guia visual — Copa Urb / FutsalPro</h1>
+  <p class="sub">Sistema <strong>dark pitch</strong>. Paleta base: Coolors <code>05129139979465981</code>
+     → <code>36393b · 62a87c · 7ee081 · e5e1ee</code>.</p>
+
+  <h2>Los cuatro colores de marca</h2>
+  <div class="brand">
+    <div class="swatch s1"><span class="role">1 · neutro</span><span class="name">Gris pizarra</span><span class="hex">#36393b</span></div>
+    <div class="swatch s2"><span class="role">2 · marca</span><span class="name">Verde salvia</span><span class="hex">#62a87c</span></div>
+    <div class="swatch s3"><span class="role">3 · acento</span><span class="name">Verde vivo</span><span class="hex">#7ee081</span></div>
+    <div class="swatch s4"><span class="role">4 · texto</span><span class="name">Marfil lavanda</span><span class="hex">#e5e1ee</span></div>
+  </div>
+
+  <h2>Rampas</h2>
+  <div class="ramp">
+    <div class="ramp-row">
+      <div class="ramp-label"><b>pitch-*</b><span>superficies + marca</span></div>
+      <div class="chips">
+        <div class="chip" style="background:var(--pitch-950)"><span class="t">pitch-950</span><span class="h">#060b09</span></div>
+        <div class="chip" style="background:var(--pitch-900)"><span class="t">pitch-900</span><span class="h">#0b1410</span></div>
+        <div class="chip" style="background:var(--pitch-850)"><span class="t">pitch-850</span><span class="h">#0f1a15</span></div>
+        <div class="chip" style="background:var(--pitch-800)"><span class="t">pitch-800</span><span class="h">#14231c</span></div>
+        <div class="chip" style="background:var(--pitch-700)"><span class="t">pitch-700</span><span class="h">#1b2f26</span></div>
+        <div class="chip" style="background:var(--pitch-600)"><span class="t">pitch-600</span><span class="h">#36393b</span></div>
+        <div class="chip" style="background:var(--pitch-500);color:var(--pitch-950)"><span class="t">pitch-500</span><span class="h">#62a87c</span></div>
+        <div class="chip" style="background:var(--pitch-400);color:var(--pitch-950)"><span class="t">pitch-400</span><span class="h">#7ee081</span></div>
+        <div class="chip" style="background:var(--pitch-300);color:var(--pitch-950)"><span class="t">pitch-300</span><span class="h">#a6e5a8</span></div>
+      </div>
+    </div>
+    <div class="ramp-row">
+      <div class="ramp-label"><b>ink-*</b><span>texto</span></div>
+      <div class="chips">
+        <div class="chip" style="background:var(--ink-100);color:var(--pitch-950)"><span class="t">ink-100</span><span class="h">#e5e1ee</span></div>
+        <div class="chip" style="background:var(--ink-200);color:var(--pitch-950)"><span class="t">ink-200</span><span class="h">#b3aec0</span></div>
+        <div class="chip" style="background:var(--ink-300)"><span class="t">ink-300</span><span class="h">#857f91</span></div>
+        <div class="chip" style="background:var(--ink-400)"><span class="t">ink-400</span><span class="h">#635d70</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Contraste (WCAG 2.1)</h2>
+  <table>
+    <thead>
+      <tr><th>Sobre</th><th>ink-100</th><th>ink-200</th><th>ink-300</th><th>pitch-500</th><th>pitch-400</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>pitch-950</td><td class="pass">15.4 AAA</td><td class="pass">9.2 AAA</td><td class="pass">5.1 AA</td><td class="pass">7.0 AAA</td><td class="pass">12.2 AAA</td></tr>
+      <tr><td>pitch-900</td><td class="pass">14.6 AAA</td><td class="pass">8.7 AAA</td><td class="pass">4.9 AA</td><td class="pass">6.6 AA</td><td class="pass">11.5 AAA</td></tr>
+      <tr><td>pitch-800</td><td class="pass">12.7 AAA</td><td class="pass">7.6 AAA</td><td class="pass">4.2 AA</td><td class="pass">5.8 AA</td><td class="pass">10.0 AAA</td></tr>
+      <tr><td>pitch-700</td><td class="pass">11.0 AAA</td><td class="pass">6.6 AA</td><td class="pass">3.7 AA g</td><td class="pass">5.0 AA</td><td class="pass">8.7 AAA</td></tr>
+      <tr><td>pitch-600</td><td class="pass">9.1 AAA</td><td class="pass">5.4 AA</td><td class="pass">3.0 AA g</td><td class="pass">4.1 AA g</td><td class="pass">7.1 AAA</td></tr>
+      <tr><td>pitch-500</td><td class="fail">2.2 ✗</td><td class="fail">1.3 ✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td></tr>
+      <tr><td>pitch-400</td><td class="fail">1.3 ✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td></tr>
+    </tbody>
+  </table>
+  <p class="note">AA g = texto grande (&ge;18.66px, o &ge;14px bold). Minimo exigido: 4.5:1 texto normal, 3:1 texto grande, bordes y elementos de interfaz.</p>
+
+  <h2>Componentes</h2>
+  <div class="grid2">
+    <div>
+      <h3>Botones</h3>
+      <div class="demo">
+        <button class="btn primary">Principal</button>
+        <button class="btn secondary">Secundario</button>
+        <button class="btn ghost">Fantasma</button>
+      </div>
+      <div class="demo" style="margin-top:10px">
+        <button class="btn success">Exito</button>
+        <button class="btn danger">Peligro</button>
+        <button class="btn info">Info</button>
+      </div>
+      <div class="demo" style="margin-top:10px">
+        <button class="btn primary lg">Grande · 56px</button>
+        <button class="btn primary xl">Mesa · 72px</button>
+      </div>
+    </div>
+
+    <div>
+      <h3>Badges</h3>
+      <div class="demo">
+        <span class="badge b-neutral">Neutro</span>
+        <span class="badge b-brand">En vivo</span>
+        <span class="badge b-amber">Advertencia</span>
+      </div>
+      <div class="demo" style="margin-top:10px">
+        <span class="badge b-rose">Suspendido</span>
+        <span class="badge b-sky">Arbitro</span>
+        <span class="badge b-purple">Admin</span>
+      </div>
+    </div>
+
+    <div>
+      <h3>Tarjeta</h3>
+      <div class="card">
+        <h4>Los Pinos vs La Rambla</h4>
+        <p><span class="live" style="vertical-align:-1px"></span> 2° Tiempo · 34:12</p>
+      </div>
+    </div>
+
+    <div>
+      <h3>Cifra tabular</h3>
+      <div class="clock tabular">34:12</div>
+      <p class="note">`.tabular` — el marcador no debe bailar.</p>
+    </div>
+
+    <div>
+      <h3>Input</h3>
+      <input class="demo-input" placeholder="Buscar jugador o urbanization" />
+      <p class="note">Foco: borde `pitch-500` + outline global `pitch-400`.</p>
+    </div>
+
+    <div>
+      <h3>Estado vacio</h3>
+      <div class="empty"><p>Sin partidos programados<br />El fixture se publica al cerrar el Insights.</p></div>
+    </div>
+  </div>
+
+  <h2>Widget Coolors</h2>
+  <p class="note">Para incrustar en el README:</p>
+  <pre style="background:var(--pitch-850);border:1px solid var(--pitch-700);border-radius:12px;padding:14px;overflow:auto;font-size:12px;color:var(--ink-200)">&lt;!-- Coolors Palette Widget --&gt;
+&lt;script src="https://coolors.co/palette-widget/widget.js"&gt;&lt;/script&gt;
+&lt;script data-id="05129139979465981"&gt;new CoolorsPaletteWidget("05129139979465981", ["36393b","62a87c","7ee081","e5e1ee"]); &lt;/script&gt;</pre>
+
+</div>
+</body>
+</html>

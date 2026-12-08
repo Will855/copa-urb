@@ -64,12 +64,12 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-4">
-          <h3 className="text-lg font-semibold text-slate-100">{title}</h3>
+          <h3 className="text-lg font-semibold text-ink-100">{title}</h3>
           {!locked ? (
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-slate-400 hover:bg-pitch-700 hover:text-slate-200"
+              className="rounded-lg p-1 text-ink-300 hover:bg-pitch-700 hover:text-ink-200"
               aria-label="Cerrar"
             >
               <X className="h-5 w-5" />
@@ -78,7 +78,7 @@ export function Modal({
         </div>
 
         {description ? (
-          <div className="mb-4 text-sm text-slate-300">{description}</div>
+          <div className="mb-4 text-sm text-ink-200">{description}</div>
         ) : null}
 
         {children ? <div className="mb-4">{children}</div> : null}

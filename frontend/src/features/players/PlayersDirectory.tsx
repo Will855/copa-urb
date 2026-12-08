@@ -50,18 +50,18 @@ export function PlayersDirectory({ slug }: { slug: string }) {
     <div>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <label className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-300" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre o dorsal"
-            className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-900 pr-3 pl-9 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-900 pr-3 pl-9 text-sm text-ink-100 placeholder:text-ink-300 focus:border-pitch-500 focus:outline-none"
           />
         </label>
         <select
           value={teamId}
           onChange={(e) => setTeamId(e.target.value)}
-          className="h-10 rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-slate-200 focus:border-emerald-500 focus:outline-none"
+          className="h-10 rounded-lg border border-pitch-600 bg-pitch-900 px-3 text-sm text-ink-200 focus:border-pitch-500 focus:outline-none"
         >
           <option value="">Todos los equipos</option>
           {teams.map((t) => (
@@ -82,7 +82,7 @@ export function PlayersDirectory({ slug }: { slug: string }) {
         <EmptyState title="Ningun jugador coincide con el filtro" />
       ) : (
         <>
-          <p className="mb-3 text-xs text-slate-500">
+          <p className="mb-3 text-xs text-ink-300">
             {total} jugador{total === 1 ? '' : 'es'} en el directorio
           </p>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,10 +98,10 @@ export function PlayersDirectory({ slug }: { slug: string }) {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-100">{p.fullName}</p>
-                      <p className="truncate text-xs text-slate-400">{p.teamName}</p>
+                      <p className="truncate text-sm font-semibold text-ink-100">{p.fullName}</p>
+                      <p className="truncate text-xs text-ink-300">{p.teamName}</p>
                     </div>
-                    <span className="tabular grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-pitch-700 text-sm font-bold text-slate-200">
+                    <span className="tabular grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-pitch-700 text-sm font-bold text-ink-200">
                       {p.jerseyNumber}
                     </span>
                   </div>
@@ -143,10 +143,10 @@ function Stat({
 }) {
   return (
     <div className="rounded-lg bg-pitch-850 py-1.5">
-      <dt className="text-[10px] tracking-wide text-slate-500">{label}</dt>
+      <dt className="text-[10px] tracking-wide text-ink-300">{label}</dt>
       <dd
         className={cn(
-          'tabular text-sm font-semibold text-slate-200',
+          'tabular text-sm font-semibold text-ink-200',
           tone === 'amber' && value > 0 && 'text-amber-300',
           tone === 'rose' && value > 0 && 'text-rose-300',
         )}

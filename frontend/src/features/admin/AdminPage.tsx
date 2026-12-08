@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarRange, FileText, Settings, Ticket } from 'lucide-react';
+import { CalendarRange, FileText, Settings, Ticket } from 'lucide-react';
+
 import { AppHeader, PageContainer } from '@/app/AppHeader';
 import { listAdminTournaments } from '@/shared/api/admin';
 import { EmptyState, Skeleton } from '@/shared/ui/Primitives';
+import { SmartBack } from '@/shared/ui/SmartBack';
 import { GeneralTab } from '@/features/admin/GeneralTab';
 import { InvitationsTab } from '@/features/admin/InvitationsTab';
 import { FixtureTab } from '@/features/admin/FixtureTab';
@@ -36,15 +38,10 @@ export function AdminPage() {
     <>
       <AppHeader />
       <PageContainer>
-        <Link
-          to={`/${slug}`}
-          className="mb-3 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Volver al torneo
-        </Link>
+        <SmartBack to={`/${slug}`} label="Volver al torneo" className="mb-3 text-xs text-ink-300 hover:text-ink-200" />
 
         <header className="mb-4">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink-100">
             Administracion · {tournament?.name ?? slug}
           </h1>
         </header>
@@ -58,8 +55,8 @@ export function AdminPage() {
               className={cn(
                 'flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
                 tab === t.key
-                  ? 'bg-pitch-700 text-slate-100'
-                  : 'text-slate-400 hover:bg-pitch-800 hover:text-slate-200',
+                  ? 'bg-pitch-700 text-ink-100'
+                  : 'text-ink-300 hover:bg-pitch-800 hover:text-ink-200',
               )}
             >
               {t.icon}

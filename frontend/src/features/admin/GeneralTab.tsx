@@ -74,21 +74,21 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
             <input
               value={form.name}
               onChange={(e) => set('name', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Slug">
             <input
               value={form.slug}
               onChange={(e) => set('slug', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Estado">
             <select
               value={form.status}
               onChange={(e) => set('status', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             >
               <option value="DRAFT">Borrador</option>
               <option value="OPEN">Inscripciones abiertas</option>
@@ -101,7 +101,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="datetime-local"
               value={form.deadline}
               onChange={(e) => set('deadline', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Equipos maximos">
@@ -109,7 +109,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.maxTeams}
               onChange={(e) => set('maxTeams', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Jugadores minimos">
@@ -117,7 +117,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.minPlayers}
               onChange={(e) => set('minPlayers', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Jugadores maximos">
@@ -125,7 +125,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.maxPlayers}
               onChange={(e) => set('maxPlayers', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
         </div>
@@ -139,14 +139,14 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.halfDurationMinutes}
               onChange={(e) => set('halfDurationMinutes', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Tipo de reloj">
             <select
               value={form.clockType}
               onChange={(e) => set('clockType', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             >
               <option value="RUNNING">Cronometrado</option>
               <option value="STOPPAGE">Con paradas</option>
@@ -157,7 +157,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.timeoutsPerHalf}
               onChange={(e) => set('timeoutsPerHalf', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Limite de faltas acumuladas">
@@ -165,7 +165,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.accumulatedFoulsLimit}
               onChange={(e) => set('accumulatedFoulsLimit', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Suspendidos por tarjetas amarillas">
@@ -173,7 +173,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.yellowCardsSuspension}
               onChange={(e) => set('yellowCardsSuspension', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
           <Field label="Minutos de castigo por roja">
@@ -181,7 +181,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               type="number"
               value={form.redCardPenaltyMinutes}
               onChange={(e) => set('redCardPenaltyMinutes', e.target.value)}
-              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="h-10 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
             />
           </Field>
         </div>
@@ -198,13 +198,13 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
               key={t}
               className="flex items-center gap-3 rounded-lg border border-pitch-700 bg-pitch-950 px-3 py-2"
             >
-              <span className="tabular w-5 text-xs text-slate-500">{i + 1}</span>
-              <span className="flex-1 text-sm text-slate-100">{tiebreakerLabel(t)}</span>
+              <span className="tabular w-5 text-xs text-ink-300">{i + 1}</span>
+              <span className="flex-1 text-sm text-ink-100">{tiebreakerLabel(t)}</span>
               <button
                 type="button"
                 onClick={() => move(i, -1)}
                 disabled={i === 0}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-pitch-800 disabled:opacity-30"
+                className="rounded-lg p-1.5 text-ink-300 hover:bg-pitch-800 disabled:opacity-30"
                 aria-label="Subir"
               >
                 <ArrowUp className="h-4 w-4" />
@@ -213,7 +213,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
                 type="button"
                 onClick={() => move(i, 1)}
                 disabled={i === form.tiebreakers.length - 1}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-pitch-800 disabled:opacity-30"
+                className="rounded-lg p-1.5 text-ink-300 hover:bg-pitch-800 disabled:opacity-30"
                 aria-label="Bajar"
               >
                 <ArrowDown className="h-4 w-4" />
@@ -221,7 +221,7 @@ export function GeneralTab({ tournament }: { tournament: Tournament }) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[11px] text-slate-500">
+        <p className="mt-3 text-[11px] text-ink-300">
           Criterios disponibles: {TIEBREAKERS.map((t) => tiebreakerLabel(t)).join(', ')}.
         </p>
       </Card>
@@ -274,7 +274,7 @@ function toForm(t: Tournament): FormState {
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-400">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-ink-300">{label}</span>
       {children}
     </label>
   );

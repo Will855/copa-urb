@@ -12,7 +12,7 @@ import { cn } from '@/shared/utils/cn';
 export function StandingsTable({ standings }: { standings?: StandingsResponse }) {
   if (!standings || standings.rows.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-slate-500">
+      <p className="py-6 text-center text-sm text-ink-300">
         Todavia no hay resultados: la tabla se arma cuando se juega la primera jornada.
       </p>
     );
@@ -23,7 +23,7 @@ export function StandingsTable({ standings }: { standings?: StandingsResponse })
       <div className="overflow-x-auto">
         <table className="w-full min-w-[540px] text-sm">
           <thead>
-            <tr className="border-b border-pitch-700 text-left text-[11px] uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-pitch-700 text-left text-[11px] uppercase tracking-wide text-ink-300">
               <th className="py-2 pr-2 font-medium">#</th>
               <th className="py-2 pr-2 font-medium">Equipo</th>
               <th className="py-2 pr-2 text-center font-medium">PJ</th>
@@ -47,36 +47,36 @@ export function StandingsTable({ standings }: { standings?: StandingsResponse })
                       row.position === 1
                         ? 'bg-amber-500/20 text-amber-300'
                         : row.position === 2
-                          ? 'bg-slate-400/20 text-slate-200'
+                          ? 'bg-pitch-700 text-ink-200'
                           : row.position === 3
                             ? 'bg-amber-700/25 text-amber-500'
-                            : 'text-slate-500',
+                            : 'text-ink-300',
                     )}
                   >
                     {row.position}
                   </span>
                 </td>
-                <td className="py-2.5 pr-2 font-medium text-slate-100">{row.teamName}</td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-300">{row.played}</td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-300">{row.won}</td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-300">{row.drawn}</td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-300">{row.lost}</td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-300">{row.goalsFor}</td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-300">{row.goalsAgainst}</td>
+                <td className="py-2.5 pr-2 font-medium text-ink-100">{row.teamName}</td>
+                <td className="tabular py-2.5 pr-2 text-center text-ink-200">{row.played}</td>
+                <td className="tabular py-2.5 pr-2 text-center text-ink-200">{row.won}</td>
+                <td className="tabular py-2.5 pr-2 text-center text-ink-200">{row.drawn}</td>
+                <td className="tabular py-2.5 pr-2 text-center text-ink-200">{row.lost}</td>
+                <td className="tabular py-2.5 pr-2 text-center text-ink-200">{row.goalsFor}</td>
+                <td className="tabular py-2.5 pr-2 text-center text-ink-200">{row.goalsAgainst}</td>
                 <td
                   className={cn(
                     'tabular py-2.5 pr-2 text-center',
                     row.goalDiff > 0
-                      ? 'text-emerald-300'
+                      ? 'text-pitch-300'
                       : row.goalDiff < 0
                         ? 'text-rose-300'
-                        : 'text-slate-300',
+                        : 'text-ink-200',
                   )}
                 >
                   {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}
                 </td>
-                <td className="tabular py-2.5 pr-2 text-center text-slate-400">{row.fairPlayPoints}</td>
-                <td className="tabular py-2.5 text-center text-base font-bold text-slate-100">
+                <td className="tabular py-2.5 pr-2 text-center text-ink-300">{row.fairPlayPoints}</td>
+                <td className="tabular py-2.5 text-center text-base font-bold text-ink-100">
                   {row.points}
                 </td>
               </tr>
@@ -85,12 +85,12 @@ export function StandingsTable({ standings }: { standings?: StandingsResponse })
         </table>
       </div>
 
-      <p className="mt-3 text-[11px] text-slate-500">
+      <p className="mt-3 text-[11px] text-ink-300">
         Criterios de desempate, en orden:{' '}
         {standings.tiebreakers.map((t, i) => (
           <span key={t}>
             {i > 0 ? ' → ' : ''}
-            <span className="text-slate-400">{tiebreakerLabel(t)}</span>
+            <span className="text-ink-300">{tiebreakerLabel(t)}</span>
           </span>
         ))}
       </p>

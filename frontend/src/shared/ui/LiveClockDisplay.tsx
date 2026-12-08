@@ -41,7 +41,7 @@ export function LiveClockDisplay({
       title={`${elapsedMs} ms de juego`}
     >
       {showRunningDot && clock.isRunning ? (
-        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+        <span className="h-2 w-2 rounded-full bg-pitch-400" />
       ) : null}
       {display}
     </span>

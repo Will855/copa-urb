@@ -6,7 +6,7 @@ import { Badge } from '@/shared/ui/Primitives';
 import { cn } from '@/shared/utils/cn';
 
 const EVENT_STYLE: Record<string, string> = {
-  GOAL: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100',
+  GOAL: 'border-pitch-500/40 bg-pitch-500/10 text-pitch-300',
   FOUL: 'border-amber-500/40 bg-amber-500/10 text-amber-100',
   YELLOW: 'border-amber-400/50 bg-amber-400/10 text-amber-100',
   RED: 'border-rose-500/50 bg-rose-500/10 text-rose-100',
@@ -29,7 +29,7 @@ export function ActaPanel({ disabled }: { disabled?: boolean }) {
 
   if (acta.length === 0) {
     return (
-      <p className="px-3 py-6 text-center text-xs text-slate-500">
+      <p className="px-3 py-6 text-center text-xs text-ink-300">
         Todavia no hay eventos en el acta.
       </p>
     );
@@ -45,21 +45,21 @@ export function ActaPanel({ disabled }: { disabled?: boolean }) {
             e.voidedAtUtc && 'opacity-60',
           )}
         >
-          <span className="tabular w-9 shrink-0 text-xs font-semibold text-slate-400">
+          <span className="tabular w-9 shrink-0 text-xs font-semibold text-ink-300">
             {e.matchMinute}'
           </span>
 
           <span
             className={cn(
               'shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase',
-              EVENT_STYLE[e.eventType] ?? 'border-pitch-600 bg-pitch-800 text-slate-300',
+              EVENT_STYLE[e.eventType] ?? 'border-pitch-600 bg-pitch-800 text-ink-200',
               e.voidedAtUtc && 'line-through',
             )}
           >
             {EVENT_LABEL[e.eventType] ?? e.eventType}
           </span>
 
-          <span className="min-w-0 flex-1 truncate text-xs text-slate-300">
+          <span className="min-w-0 flex-1 truncate text-xs text-ink-200">
             {e.teamName}
             {e.playerId ? ` · ${playerName(e.playerId) ?? 'Jugador'}` : ''}
           </span>
@@ -71,7 +71,7 @@ export function ActaPanel({ disabled }: { disabled?: boolean }) {
             <button
               type="button"
               onClick={() => void undo(e)}
-              className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-pitch-800 hover:text-amber-300"
+              className="shrink-0 rounded-lg p-2 text-ink-300 transition-colors hover:bg-pitch-800 hover:text-amber-300"
               title="Deshacer evento"
               aria-label={`Deshacer ${EVENT_LABEL[e.eventType] ?? e.eventType}`}
             >
