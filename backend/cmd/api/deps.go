@@ -95,7 +95,7 @@ func buildDeps(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Deps
 	hasher := auth.NewArgon2HasherWithParams(
 		cfg.ArgonMemory, cfg.ArgonTime, cfg.ArgonThreads, cfg.ArgonKeyLen,
 	)
-	authSvc := auth.NewService(authRepo, hasher, tokens, txm)
+	authSvc := auth.NewService(authRepo, hasher, tokens, txm, cfg.CaptainPINLength)
 
 	// --- tournament -------------------------------------------------------
 	tournamentSvc := tournament.New(tournament.Deps{
@@ -123,6 +123,7 @@ func buildDeps(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Deps
 		txm,
 		ids,
 		clk,
+		cfg.CaptainPINLength,
 	)
 
 	// --- mesa -------------------------------------------------------------

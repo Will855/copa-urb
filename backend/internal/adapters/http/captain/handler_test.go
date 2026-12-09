@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	domainauth "github.com/copaurb/futsalpro/backend/internal/domain/auth"
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
 	"github.com/copaurb/futsalpro/backend/internal/platform/idgen"
@@ -108,7 +109,7 @@ func newTestHandler() (*Handler, *stubRepo) {
 	clk := clock.NewFake(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
 	svc := captain.NewService(repo,
 		&stubRules{rules: captain.Rules{MaxTeams: 8, MaxPlayers: 12, MinPlayers: 5, RegistrationDeadlineUTC: clk.NowUTC().Add(24 * time.Hour)}},
-		stubIssuer{}, stubHasher{}, stubTxManager{}, idgen.New(), clk)
+		stubIssuer{}, stubHasher{}, stubTxManager{}, idgen.New(), clk, domainauth.DefaultPINLength)
 	return NewHandler(Deps{CaptainService: svc}), repo
 }
 

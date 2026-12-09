@@ -81,7 +81,7 @@ Gestiona la identidad segun el nivel de friccion requerido por cada rol:
 - **Admin (`ADMIN`):** autenticacion por email/usuario y contrasena (Argon2id) con emision de `access_token` (JWT corto, ej. 15 min) y `refresh_token` (cookie `HttpOnly`, `Secure`, `SameSite=Lax`). Alcance global o por `tournament_id`.
 - **Arbitro / Mesa (`REFEREE`):** usuario/clave asignado por el Admin (o codigo de mesa por torneo/jornada) que emite un JWT con rol `REFEREE`. Al conectarse a un partido en mesa, reclama un rol operativo (`OPERATOR_CLOCK` o `OPERATOR_EVENTS`).
 - **Capitan (`CAPTAIN`):** flujo sin registro previo pesado:
-  1. Canjea el token de invitacion (`INV-XXXX-XX`) entregando nombre de equipo, color, nombre del capitan y un **PIN numerico de 6 digitos** (o contrasena corta) definido por el capitan en ese instante.
+  1. Canjea el token de invitacion (`INV-XXXX-XX`) entregando nombre de equipo, color, nombre del capitan y un **PIN numerico** (6 digitos por defecto; la longitud la fija `CAPTAIN_PIN_LENGTH`, admitidos 6 a 8) definido por el capitan en ese instante.
   2. El backend hashea el PIN con Argon2id y emite un JWT de sesion `CAPTAIN` ligado estrictamente a su `team_id` y `tournament_id`.
   3. Re-ingresos posteriores usan `(token_invitacion o codigo_equipo + PIN)`.
 - **Publico / Jugadores (`PUBLIC`):** acceso abierto de solo lectura sin autenticacion (protegido por cache y rate limiting).

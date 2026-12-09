@@ -150,7 +150,7 @@ Centraliza todas las reglas configurables del prototipo sin quemar constantes en
 
 ### 3.3 Invitaciones, Equipos y Plantillas (`invitations`, `teams`, `players`)
 - **`invitations`**: `token` unico global (ej. `INV-BOSQUE-26`) para resolucion directa de URLs `?invite=TOKEN`. Estados: `AVAILABLE`, `REDEEMED`, `REVOKED`.
-- **`teams`**: conserva `invitation_id` (`UNIQUE`, nullable si fue creado directo por Admin), `color_hex` validado por regex `^#[0-9A-Fa-f]{6}$`, `access_code` legible por torneo y `captain_pin_hash` (Argon2id del PIN de 6 digitos). Expone `UNIQUE (id, tournament_id)` para integridad referencial compuesta.
+- **`teams`**: conserva `invitation_id` (`UNIQUE`, nullable si fue creado directo por Admin), `color_hex` validado por regex `^#[0-9A-Fa-f]{6}$`, `access_code` legible por torneo y `captain_pin_hash` (Argon2id del PIN del capitan, de la longitud configurada en `CAPTAIN_PIN_LENGTH`: 6 digitos por defecto). Expone `UNIQUE (id, tournament_id)` para integridad referencial compuesta.
 - **`players`**:
   - Llave foranea compuesta `(team_id, tournament_id) REFERENCES teams(id, tournament_id)`.
   - `UNIQUE (team_id, jersey_number)` con `CHECK (jersey_number BETWEEN 1 AND 99)`.

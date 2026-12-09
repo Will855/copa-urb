@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	domainauth "github.com/copaurb/futsalpro/backend/internal/domain/auth"
 	domain "github.com/copaurb/futsalpro/backend/internal/domain/roster"
 	"github.com/copaurb/futsalpro/backend/internal/platform/clock"
 	"github.com/copaurb/futsalpro/backend/internal/platform/idgen"
@@ -35,6 +36,13 @@ type fixture struct {
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
+	return newFixtureWithPINLength(t, domainauth.DefaultPINLength)
+}
+
+// newFixtureWithPINLength arma el servicio con una longitud de PIN concreta,
+// como la que fija CAPTAIN_PIN_LENGTH.
+func newFixtureWithPINLength(t *testing.T, pinLength int) *fixture {
+	t.Helper()
 
 	repo := newFakeRepo()
 	txm := &fakeTxManager{}
@@ -47,7 +55,7 @@ func newFixture(t *testing.T) *fixture {
 	issuer := &fakeTokenIssuer{token: "jwt-capitan"}
 	clk := clock.NewFake(baseTime)
 
-	svc := NewService(repo, rules, issuer, fakeHasher{}, txm, idgen.New(), clk)
+	svc := NewService(repo, rules, issuer, fakeHasher{}, txm, idgen.New(), clk, pinLength)
 	return &fixture{svc: svc, repo: repo, txm: txm, rules: rules, issuer: issuer, clock: clk}
 }
 
@@ -96,6 +104,39 @@ func TestRedeemInvitation_Success(t *testing.T) {
 	assert.Equal(t, domain.InvitationRedeemed, f.repo.invitations[testToken].Status)
 	assert.Equal(t, 1, f.repo.markRedeemedCalls)
 	assert.Equal(t, 1, f.txm.calls)
+}
+
+// TestRedeemInvitation_PINDe8Digitos comprueba que, con CAPTAIN_PIN_LENGTH=8,
+// el canje acepta un PIN de 8 digitos.
+func TestRedeemInvitation_PINDe8Digitos(t *testing.T) {
+	f := newFixtureWithPINLength(t, 8)
+	f.repo.addInvitation(availableInvitation())
+
+	in := validRedeemInput()
+	in.CaptainPIN = "87654321"
+
+	out, err := f.svc.RedeemInvitation(context.Background(), in)
+	require.NoError(t, err)
+	assert.Equal(t, "hash:87654321", out.Team.CaptainPINHash)
+}
+
+// TestRedeemInvitation_PINDe6DigitosConLongitud8 comprueba que, con
+// CAPTAIN_PIN_LENGTH=8, un PIN de 6 digitos se rechaza y el mensaje dice la
+// longitud real esperada.
+func TestRedeemInvitation_PINDe6DigitosConLongitud8(t *testing.T) {
+	f := newFixtureWithPINLength(t, 8)
+	f.repo.addInvitation(availableInvitation())
+
+	in := validRedeemInput()
+	in.CaptainPIN = "123456"
+
+	_, err := f.svc.RedeemInvitation(context.Background(), in)
+	require.Error(t, err)
+
+	ae := contract.AsAppError(err)
+	assert.Equal(t, contract.ErrValidation, ae.Code)
+	assert.Contains(t, ae.Message, "8 digitos")
+	assert.Equal(t, 0, f.txm.calls)
 }
 
 func TestRedeemInvitation_AlreadyRedeemed(t *testing.T) {

@@ -15,7 +15,8 @@ type CaptainLoginInput struct {
 	AccessCode string
 	// InvitationToken es el token de invitacion con el que se registro.
 	InvitationToken string
-	// PIN es el PIN numerico de 6 digitos definido en el canje.
+	// PIN es el PIN numerico de la longitud configurada (6 por defecto)
+	// definido en el canje.
 	PIN string
 }
 
@@ -36,7 +37,7 @@ func (s *Service) CaptainLogin(ctx context.Context, in CaptainLoginInput) (Capta
 	if err := domainauth.ValidateTeamCredential(in.AccessCode, in.InvitationToken); err != nil {
 		return CaptainLoginOutput{}, err
 	}
-	if err := domainauth.ValidatePIN(in.PIN); err != nil {
+	if err := domainauth.ValidatePIN(in.PIN, s.pinLength); err != nil {
 		return CaptainLoginOutput{}, err
 	}
 

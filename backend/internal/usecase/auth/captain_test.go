@@ -130,3 +130,42 @@ func TestCaptainLoginPINInvalido(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, contract.ErrValidation, contract.AsAppError(err).Code)
 }
+
+// TestCaptainLoginConPINDe8Digitos comprueba que, con CAPTAIN_PIN_LENGTH=8,
+// el login de capitan acepta un PIN de 8 digitos y emite su token.
+func TestCaptainLoginConPINDe8Digitos(t *testing.T) {
+	repo := newFakeRepo()
+	clk := clock.NewFake(time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC))
+	hasher := NewArgon2Hasher()
+	repo.withTeam(captainTeam(t, hasher, "ABCD1234", "87654321"))
+
+	svc := newTestServiceWithPINLength(t, repo, clk, 8)
+	out, err := svc.CaptainLogin(context.Background(), CaptainLoginInput{
+		AccessCode: "ABCD1234",
+		PIN:        "87654321",
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, out.AccessToken)
+	require.Equal(t, "team-ABCD1234", out.TeamID)
+}
+
+// TestCaptainLoginPINDe6DigitosConLongitud8 comprueba que, con
+// CAPTAIN_PIN_LENGTH=8, un PIN de 6 digitos es un error de validacion cuyo
+// mensaje dice la longitud real esperada.
+func TestCaptainLoginPINDe6DigitosConLongitud8(t *testing.T) {
+	repo := newFakeRepo()
+	clk := clock.NewFake(time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC))
+	hasher := NewArgon2Hasher()
+	repo.withTeam(captainTeam(t, hasher, "ABCD1234", "87654321"))
+
+	svc := newTestServiceWithPINLength(t, repo, clk, 8)
+	_, err := svc.CaptainLogin(context.Background(), CaptainLoginInput{
+		AccessCode: "ABCD1234",
+		PIN:        "123456",
+	})
+	require.Error(t, err)
+	appErr := contract.AsAppError(err)
+	require.Equal(t, contract.ErrValidation, appErr.Code)
+	require.Contains(t, appErr.Details, "pin")
+	require.Contains(t, appErr.Message, "8 digitos")
+}

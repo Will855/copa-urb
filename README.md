@@ -709,11 +709,12 @@ Secrets que hay que crear en el repositorio (**Settings > Secrets and variables
 | `POSTGRES_PASSWORD` | Contrasena de Postgres (solo letras, digitos y `. _ ~ -`: va dentro de `DATABASE_URL`) |
 | `REDIS_PASSWORD` | Contrasena de Redis |
 | `SUPABASE_ACCESS_TOKEN` | Opcional: PAT de Supabase para poner el `demo_url` de la tarjeta 10 del portafolio |
-| `SEED_CAPTAIN_PIN` | Opcional: PIN de 6 digitos de los equipos de demo; si no esta, se genera uno aleatorio en el box |
+| `SEED_CAPTAIN_PIN` | Opcional: PIN de los equipos de demo, con la longitud de `CAPTAIN_PIN_LENGTH`; si no esta, se genera uno aleatorio en el box |
 
 Variables opcionales (pestana **Variables**): `INSTABOX_BOX` (nombre o id del
-box; por defecto `box-42c7a8`) y `ADMIN_EMAIL` (por defecto
-`admin@copaurb.local`).
+box; por defecto `box-42c7a8`), `ADMIN_EMAIL` (por defecto
+`admin@copaurb.local`) y `CAPTAIN_PIN_LENGTH` (longitud del PIN de los
+capitanes: 6 por defecto, admitidos 6, 7 y 8).
 
 El workflow comprueba que los secrets existen y tienen el formato esperado
 (sin mostrar su valor), publica el puerto del web, sube el repo, escribe el
@@ -744,7 +745,8 @@ Todas estan documentadas en `.env.example`. Las que hay que tocar si o si:
 | `APP_ENV` | `production` en el despliegue: hace que el seed exija las credenciales |
 | `ADMIN_EMAIL` | Correo del admin que crea el seed (no es un secreto) |
 | `ADMIN_PASSWORD` | Contrasena del admin; obligatoria con `APP_ENV=production` |
-| `SEED_CAPTAIN_PIN` | PIN de 6 digitos de los capitanes de los equipos de demo; obligatorio con `APP_ENV=production` |
+| `SEED_CAPTAIN_PIN` | PIN de los capitanes de los equipos de demo, con la longitud de `CAPTAIN_PIN_LENGTH`; obligatorio con `APP_ENV=production` |
+| `CAPTAIN_PIN_LENGTH` | Longitud del PIN de los capitanes: 6 (por defecto), 7 u 8. La API exige exactamente esa longitud |
 
 `SEED_DEMO_DATA=true` crea el admin con `ADMIN_EMAIL` / `ADMIN_PASSWORD` y los
 cuatro equipos de ejemplo con `SEED_CAPTAIN_PIN`. Las credenciales salen del

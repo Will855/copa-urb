@@ -54,7 +54,7 @@ func (s *Service) RedeemInvitation(ctx context.Context, in RedeemInput) (RedeemO
 	if err := domain.ValidCaptainName(in.CaptainName); err != nil {
 		return RedeemOutput{}, err
 	}
-	if err := ValidCaptainPIN(in.CaptainPIN); err != nil {
+	if err := ValidCaptainPIN(in.CaptainPIN, s.pinLength); err != nil {
 		return RedeemOutput{}, err
 	}
 
