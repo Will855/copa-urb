@@ -12,12 +12,20 @@ import (
 	"github.com/copaurb/futsalpro/backend/internal/shared/contract"
 )
 
-// newTestService construye el servicio de autenticacion con reloj fake.
+// newTestService construye el servicio de autenticacion con reloj fake y la
+// longitud de PIN por defecto.
 func newTestService(t *testing.T, repo *fakeRepo, clk clock.Clock) *Service {
+	t.Helper()
+	return newTestServiceWithPINLength(t, repo, clk, domainauth.DefaultPINLength)
+}
+
+// newTestServiceWithPINLength construye el servicio con una longitud de PIN
+// concreta, como la que fija CAPTAIN_PIN_LENGTH.
+func newTestServiceWithPINLength(t *testing.T, repo *fakeRepo, clk clock.Clock, pinLength int) *Service {
 	t.Helper()
 	hasher := NewArgon2Hasher()
 	tokens := newTestTokenService(t, repo, clk)
-	return NewService(repo, hasher, tokens, nil)
+	return NewService(repo, hasher, tokens, nil, pinLength)
 }
 
 // staffUser crea un usuario de staff activo.

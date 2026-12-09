@@ -38,7 +38,8 @@ type RefreshToken struct {
 }
 
 // CaptainCredential es el par de credenciales de un capitan: un codigo de
-// acceso de equipo (o un token de invitacion) mas su PIN de 6 digitos.
+// acceso de equipo (o un token de invitacion) mas su PIN de la longitud
+// configurada (6 digitos por defecto).
 type CaptainCredential struct {
 	TeamID         string
 	TournamentID   string

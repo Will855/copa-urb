@@ -31,14 +31,22 @@ func isDevelopment(appEnv string) bool {
 //	ADMIN_PASSWORD   contrasena del admin. Fuera de desarrollo es OBLIGATORIA
 //	                 y no puede ser la de desarrollo (esta en el repositorio).
 //	                 En desarrollo, por defecto devAdminPassword.
-//	SEED_CAPTAIN_PIN PIN de 6 digitos de los equipos de demostracion.
+//	SEED_CAPTAIN_PIN PIN de los equipos de demostracion, con la longitud
+//	                 configurada (CAPTAIN_PIN_LENGTH, 6 digitos por defecto).
 //	                 Fuera de desarrollo es OBLIGATORIO y no puede ser el de
-//	                 desarrollo. En desarrollo, por defecto devCaptainPIN.
+//	                 desarrollo. En desarrollo, por defecto el PIN de
+//	                 desarrollo de esa longitud (devCaptainPINFor).
+//
+// pinLength es la longitud exigida al PIN: la pasa la configuracion para que
+// el seed valide el PIN con la misma regla que la API.
 //
 // Se llama antes de tocar la base de datos: si falta algo, el seed falla sin
 // haber creado nada.
-func loadSeedCredentials(appEnv string) (seedCredentials, error) {
+func loadSeedCredentials(appEnv string, pinLength int) (seedCredentials, error) {
 	dev := isDevelopment(appEnv)
+	// El PIN de desarrollo se deriva de la longitud configurada para que el
+	// seed de desarrollo siga funcionando con CAPTAIN_PIN_LENGTH != 6.
+	devPIN := devCaptainPINFor(pinLength)
 
 	c := seedCredentials{
 		AdminEmail:    envOr("ADMIN_EMAIL", devAdminEmail),
@@ -74,18 +82,32 @@ func loadSeedCredentials(appEnv string) (seedCredentials, error) {
 	if c.CaptainPIN == "" {
 		if !dev {
 			return seedCredentials{}, fmt.Errorf(
-				"SEED_CAPTAIN_PIN es obligatorio fuera de desarrollo (APP_ENV=%s): 6 digitos, distinto de %s", appEnv, devCaptainPIN)
+				"SEED_CAPTAIN_PIN es obligatorio fuera de desarrollo (APP_ENV=%s): %d digitos, distinto de %s",
+				appEnv, pinLength, devPIN)
 		}
-		c.CaptainPIN = devCaptainPIN
-	} else if !dev && c.CaptainPIN == devCaptainPIN {
+		c.CaptainPIN = devPIN
+	} else if !dev && c.CaptainPIN == devPIN {
 		return seedCredentials{}, fmt.Errorf(
-			"SEED_CAPTAIN_PIN no puede ser el PIN de desarrollo (%s) fuera de desarrollo (APP_ENV=%s): esta en el repositorio", devCaptainPIN, appEnv)
+			"SEED_CAPTAIN_PIN no puede ser el PIN de desarrollo (%s) fuera de desarrollo (APP_ENV=%s): esta en el repositorio", devPIN, appEnv)
 	}
-	if err := domainauth.ValidatePIN(c.CaptainPIN); err != nil {
-		return seedCredentials{}, fmt.Errorf("SEED_CAPTAIN_PIN debe ser de 6 digitos numericos")
+	if err := domainauth.ValidatePIN(c.CaptainPIN, pinLength); err != nil {
+		return seedCredentials{}, fmt.Errorf(
+			"SEED_CAPTAIN_PIN debe ser de %d digitos numericos", pinLength)
 	}
 
 	return c, nil
+}
+
+// devCaptainPINFor devuelve el PIN de desarrollo para la longitud dada.
+//
+// El PIN de desarrollo son 6 digitos ("123456"); con una longitud mayor se
+// completa con ceros para que el PIN por defecto siga siendo valido (y
+// siga siendo solo de desarrollo).
+func devCaptainPINFor(length int) string {
+	if length <= len(devCaptainPIN) {
+		return devCaptainPIN[:length]
+	}
+	return devCaptainPIN + strings.Repeat("0", length-len(devCaptainPIN))
 }
 
 // placeholderMarker es el marcador que usa .env.example en los valores que hay

@@ -26,13 +26,13 @@ type LoginOutput struct {
 // Login autentica a un capitan y emite su JWT.
 //
 // El capitan puede identificarse con su codigo de acceso de equipo o con el
-// token de invitacion que canjeo. En ambos casos el PIN de 6 digitos es
-// obligatorio.
+// token de invitacion que canjeo. En ambos casos el PIN de la longitud
+// configurada (6 digitos por defecto) es obligatorio.
 func (s *Service) Login(ctx context.Context, in LoginInput) (LoginOutput, error) {
 	if in.AccessCode == "" && in.Token == "" {
 		return LoginOutput{}, contract.Validation("indica el codigo de acceso del equipo o el token de invitacion", nil)
 	}
-	if err := ValidCaptainPIN(in.PIN); err != nil {
+	if err := ValidCaptainPIN(in.PIN, s.pinLength); err != nil {
 		return LoginOutput{}, err
 	}
 

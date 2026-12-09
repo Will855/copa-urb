@@ -73,7 +73,7 @@ func newTestHandler(t *testing.T, repo *stubRepo) http.Handler {
 	clk := clock.NewFake(time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC))
 	tokens := authuc.NewTokenService([]byte("secreto-de-prueba-de-32-caracteres-min"),
 		15*time.Minute, 30*24*time.Hour, repo, clk, idgen.New())
-	svc := authuc.NewService(repo, hasher, tokens, nil)
+	svc := authuc.NewService(repo, hasher, tokens, nil, domainauth.DefaultPINLength)
 
 	r := chi.NewRouter()
 	RegisterRoutes(r, NewHandler(Deps{Service: svc, AccessTokenTTLSeconds: 900}))

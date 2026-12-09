@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	domainauth "github.com/copaurb/futsalpro/backend/internal/domain/auth"
 )
 
 // Config es la configuracion completa de la API, cargada desde variables
@@ -31,6 +33,9 @@ type Config struct {
 	ShutdownTimeout       time.Duration
 	ClockTypeFallback     string
 	CORSOrigins           []string
+	// CaptainPINLength es la longitud exacta del PIN de los capitanes
+	// (CAPTAIN_PIN_LENGTH, 6 por defecto).
+	CaptainPINLength int
 }
 
 // IsProduction indica si el entorno es de produccion.
@@ -72,7 +77,40 @@ func Load() (*Config, error) {
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("config: DATABASE_URL es obligatorio")
 	}
+
+	// La longitud del PIN se valida aqui (y no con envInt) porque un valor mal
+	// escrito tiene que parar el arranque con un error claro: si no, la API
+	// aceptaria PINs de una longitud que nadie configuro.
+	pinLength, err := envCaptainPINLength()
+	if err != nil {
+		return nil, err
+	}
+	cfg.CaptainPINLength = pinLength
+
 	return cfg, nil
+}
+
+// envCaptainPINLength lee CAPTAIN_PIN_LENGTH.
+//
+// A diferencia de envInt (que ignora en silencio lo que no sabe parsear), esta
+// variable es estricta: si viene mal escrita o fuera de rango, el arranque
+// falla con un mensaje que dice que hacer. El rango y la longitud por defecto
+// los define el dominio, que es quien posee la regla del PIN.
+func envCaptainPINLength() (int, error) {
+	raw, ok := os.LookupEnv("CAPTAIN_PIN_LENGTH")
+	if !ok || strings.TrimSpace(raw) == "" {
+		return domainauth.DefaultPINLength, nil
+	}
+	length, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil {
+		return 0, fmt.Errorf(
+			"config: CAPTAIN_PIN_LENGTH debe ser un numero entero (entre %d y %d)",
+			domainauth.PINLengthMin, domainauth.PINLengthMax)
+	}
+	if err := domainauth.ValidatePINLength(length); err != nil {
+		return 0, fmt.Errorf("config: CAPTAIN_PIN_LENGTH no es valido: %w", err)
+	}
+	return length, nil
 }
 
 func env(key, def string) string {

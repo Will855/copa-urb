@@ -20,7 +20,7 @@ const staffSchema = z.object({
 
 const captainSchema = z.object({
   accessCode: z.string().min(1, 'Ingresa el codigo de equipo'),
-  pin: z.string().regex(/^\d{6}$/, 'El PIN tiene 6 digitos'),
+  pin: z.string().regex(/^\d{6,8}$/, 'El PIN tiene entre 6 y 8 digitos'),
 });
 
 type StaffForm = z.infer<typeof staffSchema>;
@@ -165,10 +165,10 @@ export function LoginPage() {
                   className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm uppercase text-ink-100 placeholder:text-ink-300 focus:border-pitch-500 focus:outline-none"
                 />
               </Field>
-              <Field label="PIN" error={captainForm.formState.errors.pin?.message}>
+              <Field label="PIN de 6 a 8 digitos" error={captainForm.formState.errors.pin?.message}>
                 <input
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={8}
                   autoComplete="one-time-code"
                   {...captainForm.register('pin')}
                   className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"

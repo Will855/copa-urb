@@ -31,7 +31,7 @@ const redeemSchema = z.object({
   urbanization: z.string().min(2, 'Ingresa la urbanizacion'),
   colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal (ej. #62a87c)'),
   captainName: z.string().min(2, 'Ingresa el nombre del capitan'),
-  captainPin: z.string().regex(/^\d{6}$/, 'El PIN tiene 6 digitos'),
+  captainPin: z.string().regex(/^\d{6,8}$/, 'El PIN tiene entre 6 y 8 digitos'),
 });
 
 const playerSchema = z.object({
@@ -200,7 +200,7 @@ function RedeemPanel({
   });
 
   const pinForm = useForm<{ pin: string }>({
-    resolver: zodResolver(z.object({ pin: z.string().regex(/^\d{6}$/, 'El PIN tiene 6 digitos') })),
+    resolver: zodResolver(z.object({ pin: z.string().regex(/^\d{6,8}$/, 'El PIN tiene entre 6 y 8 digitos') })),
     defaultValues: { pin: '' },
   });
 
@@ -246,8 +246,8 @@ function RedeemPanel({
         >
           <input
             inputMode="numeric"
-            maxLength={6}
-            placeholder="PIN de 6 digitos"
+            maxLength={8}
+            placeholder="PIN de 6 a 8 digitos"
             {...pinForm.register('pin')}
             className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
@@ -306,10 +306,10 @@ function RedeemPanel({
             className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />
         </FormField>
-        <FormField label="PIN de 6 digitos" error={form.formState.errors.captainPin?.message}>
+        <FormField label="PIN de 6 a 8 digitos" error={form.formState.errors.captainPin?.message}>
           <input
             inputMode="numeric"
-            maxLength={6}
+            maxLength={8}
             {...form.register('captainPin')}
             className="h-11 w-full rounded-lg border border-pitch-600 bg-pitch-950 px-3 text-sm text-ink-100 focus:border-pitch-500 focus:outline-none"
           />

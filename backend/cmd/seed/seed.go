@@ -25,7 +25,7 @@ const (
 // seed ejecuta la siembra completa.
 func seed(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 	// Primero las credenciales: si faltan, se falla antes de tocar la base.
-	creds, err := loadSeedCredentials(cfg.Env)
+	creds, err := loadSeedCredentials(cfg.Env, cfg.CaptainPINLength)
 	if err != nil {
 		return err
 	}

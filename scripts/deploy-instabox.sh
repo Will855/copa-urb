@@ -41,7 +41,11 @@
 #   ADMIN_EMAIL           correo del admin que crea el seed (admin@copaurb.local)
 #   ADMIN_PASSWORD        contrasena del admin; si no se pasa, se reutiliza la
 #                         del .env del box o se genera una aleatoria
-#   SEED_CAPTAIN_PIN      PIN de 6 digitos de los equipos de demo; idem
+#   CAPTAIN_PIN_LENGTH    longitud del PIN de los capitanes (6 por defecto;
+#                         admitidos 6, 7 y 8). Si no se pasa, se reutiliza la
+#                         del .env del box o se usa 6
+#   SEED_CAPTAIN_PIN      PIN de los equipos de demo, con la longitud de
+#                         CAPTAIN_PIN_LENGTH; idem
 #   FORCE_ROTATE_SECRETS  1 = regenerar los cinco secretos aunque ya existan
 #   ALLOW_DIRTY           1 = continuar aunque haya cambios sin commitear
 #                         (no se subiran: push solo envia ficheros de git)
@@ -57,7 +61,7 @@ warn() { printf '\033[1;33mAVISO: %s\033[0m\n' "$*" >&2; }
 die()  { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
 usage() {
-  sed -n '3,40p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '3,54p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 # ---------------------------------------------------------------------------
@@ -100,8 +104,18 @@ for var in JWT_SECRET ADMIN_PASSWORD REDIS_PASSWORD POSTGRES_PASSWORD; do
     die "$var contiene caracteres que el .env del box no transporta bien: usa solo letras, digitos y . _ ~ + / = - (sin espacios, comillas, # ni \$)"
   fi
 done
-if [ -n "${SEED_CAPTAIN_PIN:-}" ] && ! printf '%s' "$SEED_CAPTAIN_PIN" | grep -qE '^[0-9]{6}$'; then
-  die "SEED_CAPTAIN_PIN debe ser exactamente 6 digitos"
+if [ -n "${SEED_CAPTAIN_PIN:-}" ]; then
+  if ! printf '%s' "$SEED_CAPTAIN_PIN" | grep -qE '^[0-9]{6,8}$'; then
+    die "SEED_CAPTAIN_PIN debe tener entre 6 y 8 digitos numericos"
+  fi
+  # Si la longitud se indica aqui, el PIN tiene que ajustarse a ella. Si no,
+  # la resuelve el box (valor previo del .env) y se comprueba alli.
+  if [ -n "${CAPTAIN_PIN_LENGTH:-}" ] && [ "${#SEED_CAPTAIN_PIN}" -ne "$CAPTAIN_PIN_LENGTH" ]; then
+    die "SEED_CAPTAIN_PIN debe tener exactamente $CAPTAIN_PIN_LENGTH digitos (CAPTAIN_PIN_LENGTH=$CAPTAIN_PIN_LENGTH)"
+  fi
+fi
+if [ -n "${CAPTAIN_PIN_LENGTH:-}" ] && ! printf '%s' "$CAPTAIN_PIN_LENGTH" | grep -qE '^[6-8]$'; then
+  die "CAPTAIN_PIN_LENGTH debe ser un numero entre 6 y 8 (se ha indicado '$CAPTAIN_PIN_LENGTH')"
 fi
 
 if [ "$ALLOW_DIRTY" != "1" ] && [ -n "$(git status --porcelain)" ]; then
@@ -170,7 +184,7 @@ prefix="$(printf 'export REMOTE_DIR=%q\n' "$REMOTE_DIR")"
 for var in APP_ENV POSTGRES_USER POSTGRES_DB POSTGRES_PASSWORD POSTGRES_PORT \
            REDIS_PASSWORD REDIS_DB REDIS_PORT \
            JWT_SECRET ACCESS_TOKEN_TTL REFRESH_TOKEN_TTL \
-           ADMIN_EMAIL ADMIN_PASSWORD SEED_CAPTAIN_PIN \
+           ADMIN_EMAIL ADMIN_PASSWORD CAPTAIN_PIN_LENGTH SEED_CAPTAIN_PIN \
            ARGON_TIME ARGON_MEMORY ARGON_THREADS ARGON_KEYLEN \
            RATE_LIMIT_PUBLIC_PER_MIN RATE_LIMIT_AUTH_PER_MIN \
            CACHE_TTL SHUTDOWN_TIMEOUT CLOCK_TYPE_FALLBACK \
@@ -203,16 +217,25 @@ val() {
 # Secreto aleatorio en hexadecimal (32 bytes -> 64 caracteres).
 gen() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
-# PIN aleatorio de 6 digitos (distinto del PIN de desarrollo).
+# PIN aleatorio de la longitud indicada (distinto del PIN de desarrollo).
 genpin() {
+  len="$1"
+  mod=1
+  i=0
+  while [ "$i" -lt "$len" ]; do mod=$((mod * 10)); i=$((i + 1)); done
+  # El PIN de desarrollo son 6 digitos ("123456"); con mas longitud se
+  # completa con ceros, igual que hace el seed.
+  devpin="123456"
+  while [ "${#devpin}" -lt "$len" ]; do devpin="${devpin}0"; done
   while :; do
     n="$(od -An -N4 -tu4 /dev/urandom | tr -d ' \n')"
-    p="$(printf '%06d' $((n % 1000000)) 2>/dev/null || true)"
-    case "$p" in
-      [0-9][0-9][0-9][0-9][0-9][0-9])
-        if [ "$p" != "123456" ]; then printf '%s' "$p"; return 0; fi
-        ;;
-    esac
+    p="$(printf "%0${len}d" $((n % mod)) 2>/dev/null || true)"
+    if [ "${#p}" -eq "$len" ]; then
+      case "$p" in
+        *[!0-9]*) ;;
+        *) if [ "$p" != "$devpin" ]; then printf '%s' "$p"; return 0; fi ;;
+      esac
+    fi
   done
 }
 
@@ -234,8 +257,18 @@ admin_email="$(val ADMIN_EMAIL 'admin@copaurb.local')"
 adminpass="$(val ADMIN_PASSWORD '')"
 if [ -z "$adminpass" ] || [ "$rotate" = "1" ]; then adminpass="$(gen 24)"; fi
 
+pinlen="$(val CAPTAIN_PIN_LENGTH 6)"
+case "$pinlen" in
+  6|7|8) ;;
+  *) echo "ERROR: CAPTAIN_PIN_LENGTH debe ser 6, 7 u 8 (valor en el box: '$pinlen')" >&2; exit 1 ;;
+esac
+
 pin="$(val SEED_CAPTAIN_PIN '')"
-if [ -z "$pin" ] || [ "$rotate" = "1" ]; then pin="$(genpin)"; fi
+if [ -n "$pin" ] && [ "${#pin}" -ne "$pinlen" ]; then
+  echo "ERROR: SEED_CAPTAIN_PIN debe tener exactamente $pinlen digitos (CAPTAIN_PIN_LENGTH=$pinlen)" >&2
+  exit 1
+fi
+if [ -z "$pin" ] || [ "$rotate" = "1" ]; then pin="$(genpin "$pinlen")"; fi
 
 pguser="$(val POSTGRES_USER copaurb)"
 pgdb="$(val POSTGRES_DB copaurb)"
@@ -299,6 +332,8 @@ SEED_DEMO_DATA=$(val SEED_DEMO_DATA true)
 ADMIN_EMAIL=${admin_email}
 ADMIN_PASSWORD=${adminpass}
 SEED_CAPTAIN_PIN=${pin}
+# Longitud del PIN de los capitanes: la leen la API y el seed del box.
+CAPTAIN_PIN_LENGTH=${pinlen}
 ENV_EOF
 chmod 600 .env
 echo "    .env escrito ($(wc -l < .env) lineas, permisos 600); secretos no mostrados"

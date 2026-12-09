@@ -15,8 +15,9 @@ name: Desplegar en Instabox
 #   REDIS_PASSWORD        contrasena de Redis
 #   SUPABASE_ACCESS_TOKEN (opcional) PAT de Supabase para actualizar el demo_url
 #                         de la tarjeta del portafolio
-#   SEED_CAPTAIN_PIN      (opcional) PIN de 6 digitos de los equipos de demo; si
-#                         no esta, se genera uno aleatorio en el box
+#   SEED_CAPTAIN_PIN      (opcional) PIN de los equipos de demo, con la longitud
+#                         de CAPTAIN_PIN_LENGTH (6 por defecto); si no esta, se
+#                         genera uno aleatorio en el box
 #
 # Los cuatro secretos obligatorios (JWT_SECRET, ADMIN_PASSWORD, POSTGRES_PASSWORD
 # y REDIS_PASSWORD) solo pueden llevar letras, digitos y . _ ~ + / = -
@@ -26,8 +27,11 @@ name: Desplegar en Instabox
 #
 # Variables (pestana Variables, opcionales):
 #
-#   INSTABOX_BOX   nombre o id del box (por defecto box-42c7a8)
-#   ADMIN_EMAIL    correo del admin (por defecto admin@copaurb.local)
+#   INSTABOX_BOX        nombre o id del box (por defecto box-42c7a8)
+#   ADMIN_EMAIL         correo del admin (por defecto admin@copaurb.local)
+#   CAPTAIN_PIN_LENGTH  longitud del PIN de los capitanes: 6, 7 u 8 (por
+#                       defecto 6). Tambien se puede indicar al lanzar el
+#                       workflow a mano (input captain_pin_length)
 #
 # Ningun secreto se imprime en los logs: viajan por el entorno del runner y
 # por stdin hacia el box, y el .env se escribe alli con permisos 600.
@@ -39,6 +43,10 @@ on:
     inputs:
       box:
         description: 'Box de Instabox (vacio = variable INSTABOX_BOX o box-42c7a8)'
+        required: false
+        type: string
+      captain_pin_length:
+        description: 'Longitud del PIN de los capitanes: 6, 7 u 8 (vacio = variable CAPTAIN_PIN_LENGTH o 6)'
         required: false
         type: string
 
@@ -64,6 +72,8 @@ jobs:
       REMOTE_DIR: /data/home/copa-urb
       WEB_PORT: '8080'
       API_PORT: '8081'
+      # Longitud del PIN de los capitanes: 6 por defecto, admitidos 6, 7 y 8.
+      CAPTAIN_PIN_LENGTH: ${{ inputs.captain_pin_length || vars.CAPTAIN_PIN_LENGTH || '6' }}
 
     steps:
       - name: Checkout
@@ -117,6 +127,20 @@ jobs:
           done
           echo "Secrets presentes y con el formato esperado."
 
+      # La longitud del PIN se comprueba antes de desplegar: si no es valida,
+      # la API no arrancaria en el box.
+      - name: Comprobar la longitud del PIN
+        run: |
+          set -euo pipefail
+          case "$CAPTAIN_PIN_LENGTH" in
+            6|7|8) ;;
+            *)
+              echo "::error::CAPTAIN_PIN_LENGTH debe ser 6, 7 u 8 (valor: '$CAPTAIN_PIN_LENGTH')"
+              exit 1
+              ;;
+          esac
+          echo "Longitud del PIN de los capitanes: $CAPTAIN_PIN_LENGTH"
+
       - name: Comprobar el box
         run: |
           set -euo pipefail
@@ -164,10 +188,10 @@ jobs:
           set -euo pipefail
 
           # SEED_CAPTAIN_PIN es opcional: si no hay secret, el box genera un
-          # PIN aleatorio de 6 digitos (no se muestra).
+          # PIN aleatorio de la longitud configurada (no se muestra).
           prefijo="$(printf 'export REMOTE_DIR=%q\nexport WEB_URL=%q' "$REMOTE_DIR" "$WEB_URL")"
           for var in JWT_SECRET ADMIN_PASSWORD POSTGRES_PASSWORD REDIS_PASSWORD \
-                     ADMIN_EMAIL SEED_CAPTAIN_PIN; do
+                     ADMIN_EMAIL SEED_CAPTAIN_PIN CAPTAIN_PIN_LENGTH; do
             if [ -n "${!var:-}" ]; then
               prefijo+="$(printf '\nexport %s=%q' "$var" "${!var}")"
             fi
@@ -177,10 +201,27 @@ jobs:
           set -eu
           cd "$REMOTE_DIR"
 
-          # PIN de 6 digitos: si no llega del workflow, se genera en el box.
+          # Longitud del PIN de los capitanes (6 por defecto).
+          pinlen="${CAPTAIN_PIN_LENGTH:-6}"
+          case "$pinlen" in
+            6|7|8) ;;
+            *) echo "CAPTAIN_PIN_LENGTH debe ser 6, 7 u 8 (valor: '$pinlen')" >&2; exit 1 ;;
+          esac
+
+          # PIN de los capitanes: si no llega del workflow, se genera en el box.
           pin="${SEED_CAPTAIN_PIN:-}"
+          if [ -n "$pin" ] && [ "${#pin}" -ne "$pinlen" ]; then
+            echo "SEED_CAPTAIN_PIN debe tener exactamente $pinlen digitos (CAPTAIN_PIN_LENGTH=$pinlen)" >&2
+            exit 1
+          fi
           if [ -z "$pin" ]; then
-            pin="$(printf '%06d' $(( $(od -An -N4 -tu4 /dev/urandom | tr -d ' \n') % 1000000 )))"
+            mod=1
+            i=0
+            while [ "$i" -lt "$pinlen" ]; do mod=$((mod * 10)); i=$((i + 1)); done
+            while :; do
+              pin="$(printf "%0${pinlen}d" $(( $(od -An -N4 -tu4 /dev/urandom | tr -d ' \n') % mod )) 2>/dev/null || true)"
+              if [ "${#pin}" -eq "$pinlen" ]; then break; fi
+            done
           fi
 
           umask 077
@@ -239,6 +280,8 @@ jobs:
           ADMIN_EMAIL=${ADMIN_EMAIL:-admin@copaurb.local}
           ADMIN_PASSWORD=${ADMIN_PASSWORD}
           SEED_CAPTAIN_PIN=${pin}
+          # Longitud del PIN de los capitanes: la leen la API y el seed.
+          CAPTAIN_PIN_LENGTH=${pinlen}
           ENV_EOF
           chmod 600 .env
           echo "    .env escrito ($(wc -l < .env) lineas, permisos 600); secretos no mostrados"
